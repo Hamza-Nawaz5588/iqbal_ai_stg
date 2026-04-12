@@ -41,6 +41,11 @@ services:
       retries: 5
     networks:
       - app_network
+    deploy:
+      resources:
+        limits:
+          cpus: "2"
+          memory: 4G
 
   # ----------------------------
   # MILVUS (prod)
@@ -63,6 +68,11 @@ services:
       start_period: 30s
     networks:
       - app_network
+    deploy:
+      resources:
+        limits:
+          cpus: "2"
+          memory: 6G
 
   # ----------------------------
   # REDIS (prod)
@@ -73,7 +83,7 @@ services:
     restart: always
     volumes:
       - redis_data_prod:/data
-    command: redis-server --appendonly yes
+    command: redis-server --appendonly yes --maxmemory 2gb --maxmemory-policy allkeys-lru
     networks:
       - app_network
     healthcheck:
@@ -120,6 +130,21 @@ services:
       - VLLM_API_BASE=http://69.28.92.113:8000/v1
       - VLLM_MODEL=Qwen/Qwen2.5-14B-Instruct
       - VLLM_TIMEOUT=600
+      - RAG_RESPONSE_MAX_TOKENS=${RAG_RESPONSE_MAX_TOKENS:-25000}
+      - RAG_MODERATE_RESPONSE_MAX_CHARS=${RAG_MODERATE_RESPONSE_MAX_CHARS:-25000}
+      - RAG_LESSON_MODERATE_RESPONSE_MAX_CHARS=${RAG_LESSON_MODERATE_RESPONSE_MAX_CHARS:-25000}
+      - RAG_MAX_TOOL_ROUNDS_PER_TURN=${RAG_MAX_TOOL_ROUNDS_PER_TURN:-15}
+      - RAG_LESSON_MAX_TOOL_ROUNDS_PER_TURN=${RAG_LESSON_MAX_TOOL_ROUNDS_PER_TURN:-15}
+      - RAG_GRAPH_RECURSION_LIMIT=${RAG_GRAPH_RECURSION_LIMIT:-48}
+      # Groq Qwen 3: reasoning_effort must be "none" or "default" (API). default enables internal reasoning for better tool use.
+      - GROQ_REASONING_EFFORT=${GROQ_REASONING_EFFORT:-default}
+      - GROQ_REASONING_FORMAT=${GROQ_REASONING_FORMAT:-hidden}
+      # Hybrid retrieval: dense (Milvus L2) + lexical fusion (rag_vectorstore.hybrid_search)
+      - USE_HYBRID_RAG=${USE_HYBRID_RAG:-true}
+      # Milvus L2 distance ceiling for similarity_search (see rag_vectorstore_milvus.similarity_search)
+      - RAG_MAX_L2_DISTANCE=${RAG_MAX_L2_DISTANCE:-1.25}
+      # Server-side prefetch before first LLM reply (rag_service chat_node)
+      - RAG_MANDATORY_PREFETCH=${RAG_MANDATORY_PREFETCH:-true}
 
       # Celery Configuration
       - USE_CELERY_FOR_INGESTION=true
@@ -134,6 +159,7 @@ services:
 
     volumes:
       - .:/app
+      - ./tmp:/app/tmp
     depends_on:
       postgres:
         condition: service_healthy
@@ -160,7 +186,7 @@ services:
       - web
 
   # ----------------------------
-  # CELERY WORKER (prod)
+  # CELERY WORKER – default queue (load tests, etc.)
   # ----------------------------
   celery_worker:
     build:
@@ -199,6 +225,7 @@ services:
 
     volumes:
       - .:/app
+      - ./tmp:/app/tmp
     depends_on:
       postgres:
         condition: service_healthy
@@ -206,11 +233,72 @@ services:
         condition: service_healthy
       milvus:
         condition: service_healthy
-    command: celery -A app.celery_worker_entry.celery worker --loglevel=info --concurrency=2
+    command: celery -A app.celery_worker_entry.celery worker -Q default --loglevel=info --concurrency=4
     deploy:
       resources:
         limits:
           cpus: "4"
+          memory: 16G
+        reservations:
+          cpus: "2"
+          memory: 8G
+    networks:
+      - app_network
+    restart: unless-stopped
+
+  # ----------------------------
+  # CELERY INGEST WORKER (prod)
+  # ----------------------------
+  celery_worker_ingest:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      - FLASK_APP=run.py
+      - FLASK_ENV=production
+      - FLASK_DEBUG=0
+      - PYTHONUNBUFFERED=1
+      - PYTHONPATH=/app
+      - TOKENIZERS_PARALLELISM=false
+      - TQDM_DISABLE=1
+      - ENV=production
+
+      # Database
+      - DATABASE_URL=postgresql://myuser:mypassword@postgres:5432/mydatabase
+
+      # Celery
+      - USE_CELERY_FOR_INGESTION=true
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/0
+
+      # APIs
+      - GROQ_API_KEY=${GROQ_API_KEY}
+      - NOMIC_APIC_KEY=${NOMIC_API_KEY}
+      - VLLM_API_BASE=http://69.28.92.113:8000/v1
+      - VLLM_MODEL=Qwen/Qwen2.5-14B-Instruct
+      - VLLM_TIMEOUT=600
+
+      # Milvus
+      - MILVUS_HOST=milvus
+      - MILVUS_PORT=19530
+      - EMBEDDING_MODEL_NAME=sentence-transformers/all-MiniLM-L6-v2
+      - EMBEDDING_DIM=384
+
+    volumes:
+      - .:/app
+      - ./tmp:/app/tmp
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      milvus:
+        condition: service_healthy
+    command: celery -A app.celery_worker_entry.celery worker -Q ingest,ingest_large --loglevel=info --concurrency=8
+    deploy:
+      resources:
+        limits:
+          cpus: "6"
           memory: 16G
         reservations:
           cpus: "2"

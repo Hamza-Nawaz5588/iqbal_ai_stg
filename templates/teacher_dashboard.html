@@ -808,6 +808,16 @@
       pointer-events: auto;
     }
 
+    /* Toasts must stack above all modals (view lesson may use high z-index inline) */
+    #toastContainer {
+      z-index: 200000 !important;
+    }
+
+    /* FAQ modal must sit above dashboard chrome and lesson cards; below toasts */
+    #faqModalOverlay {
+      z-index: 10050 !important;
+    }
+
     /* Prevent body scroll when modal is open */
     body:has(#createLessonModal) {
       overflow: hidden;
@@ -1418,6 +1428,20 @@
 
     .custom-scrollbar::-webkit-scrollbar-thumb:hover {
       background: #a1a1a1;
+    }
+
+    /* Sidebar: keep scroll behavior but hide visible scrollbar (ChatGPT-like) */
+    #chatHistoryContainer,
+    #chatHistoryContainer-mobile {
+      scrollbar-width: none;      /* Firefox */
+      -ms-overflow-style: none;   /* IE/Edge legacy */
+    }
+
+    #chatHistoryContainer::-webkit-scrollbar,
+    #chatHistoryContainer-mobile::-webkit-scrollbar {
+      display: none;              /* Chrome/Safari/Opera */
+      width: 0;
+      height: 0;
     }
 
     /* Lessons Table Styles */
@@ -2118,10 +2142,25 @@
     .chat-message-content ol {
       margin-left: 1.25rem;
       margin-top: 0.5rem;
+      /* Visible bullets/numbers — Tailwind preflight removes list markers */
+      list-style-position: outside;
+    }
+
+    .chat-message-content ul {
+      list-style-type: disc;
+    }
+
+    .chat-message-content ol {
+      list-style-type: decimal;
     }
 
     .chat-message-content li {
       margin-bottom: 0.5rem;
+      display: list-item;
+    }
+
+    .chat-message-content li::marker {
+      color: #0f172a;
     }
 
     .chat-message-content blockquote {
@@ -2141,6 +2180,19 @@
 
     .chat-message-content a:hover {
       color: #0284c7;
+    }
+
+    /* Keep rendered equations readable inside chat bubbles */
+    .chat-message-content mjx-container[display="true"],
+    .chat-message-content .katex-display {
+      overflow-x: auto;
+      overflow-y: hidden;
+      margin: 0.75rem 0;
+      padding-bottom: 0.125rem;
+    }
+
+    .chat-message-content mjx-container[jax="CHTML"] {
+      font-size: 1.02em;
     }
 
     /* Chat input button enhanced */
@@ -2488,7 +2540,7 @@
 <body class="min-h-screen bg-gradient-to-b from-surface-50 to-white font-sans text-surface-900 antialiased">
 
   <!-- Toast Notifications Container -->
-  <div id="toastContainer" class="fixed top-4 right-4 z-[9999] space-y-3 pointer-events-none"></div>
+  <div id="toastContainer" class="fixed top-4 right-4 z-[200000] space-y-3 pointer-events-none"></div>
 
   <!-- Loading Overlay -->
   <div id="loading-overlay"
@@ -2790,8 +2842,8 @@
                   </div>
 
                   <div class="flex justify-between items-center mb-3">
-                    <span class="text-sm font-medium text-gray-700">Character count: <span
-                        id="charCount">0</span>/2000</span>
+                    <span class="text-sm font-medium text-gray-700">Word count: <span
+                        id="charCount">0</span>/300</span>
                     <button onclick="clearPrompt()"
                       class="text-sm text-red-600 hover:text-red-800 flex items-center gap-1">
                       <i class="fas fa-trash-alt"></i> Clear
@@ -2801,7 +2853,7 @@
                   <div class="relative">
                     <textarea id="customPrompt"
                       class="w-full h-64 p-4 border border-gray-300 rounded-xl focus:ring-3 focus:ring-primary-500 focus:border-primary-500 text-gray-700 resize-none custom-scrollbar"
-                      placeholder="Example: You are an expert teacher specializing in STEM education. Provide detailed explanations, include practical examples, and suggest interactive activities. Always maintain a supportive and encouraging tone."
+                      placeholder="Instructions for PDF chat (max 300 words). E.g. tone, audience, and teaching style."
                       oninput="updateCharCount(this)"></textarea>
                     <div class="absolute bottom-3 right-3">
                       <button onclick="generatePrompt()"
@@ -2858,7 +2910,7 @@
           <span>Create Lesson</span>
         </div>
 
-        <div class="floating-menu-item" onclick="saveLessonFromChat(); toggleFloatingMenu();">
+        <div id="floatingSaveLessonItem" class="floating-menu-item hidden" onclick="saveLessonFromChat(); toggleFloatingMenu();">
           <i class="fas fa-save"></i>
           <span>Save Lesson</span>
         </div>
@@ -3022,8 +3074,8 @@
 
               <!-- Character Count -->
               <div class="flex justify-between items-center mb-3">
-                <span class="text-sm font-medium text-gray-700">Character count: <span
-                    id="charCount">0</span>/2000</span>
+                <span class="text-sm font-medium text-gray-700">Word count: <span
+                    id="charCount">0</span>/300</span>
                 <button onclick="clearPrompt()" class="text-sm text-red-600 hover:text-red-800 flex items-center gap-1">
                   <i class="fas fa-trash-alt"></i> Clear
                 </button>
@@ -3033,8 +3085,8 @@
               <div class="relative">
                 <textarea id="customPrompt"
                   class="w-full h-64 p-4 border border-gray-300 rounded-xl focus:ring-3 focus:ring-primary-500 focus:border-primary-500 text-gray-700 resize-none custom-scrollbar"
-                  placeholder="Example: You are an expert teacher specializing in STEM education. Provide detailed explanations, include practical examples, and suggest interactive activities. Always maintain a supportive and encouraging tone."
-                  oninput="updateCharCount(this)">Explore a world where human emotions are traded as currency. In this society, happiness, love, fear, and anger can be harvested, sold, or stolen. Follow the story of a reluctant 'emotion thief' who discovers a secret that could upend the entire system. As they navigate political intrigue, moral dilemmas, and forbidden connections, they must decide whether to exploit the system for personal gain or risk everything to restore emotional freedom to humanity.</textarea>
+                  placeholder="Instructions for PDF chat (max 300 words). E.g. tone, audience, and teaching style."
+                  oninput="updateCharCount(this)"></textarea>
                 <div class="absolute bottom-3 right-3">
                   <button onclick="generatePrompt()"
                     class="w-8 h-8 rounded-full bg-primary-100 text-primary-600 hover:bg-primary-200 flex items-center justify-center">
@@ -3338,21 +3390,17 @@
             </div>
           </div>
 
-          <!-- Action Buttons Footer -->
+          <!-- Action Buttons Footer (draft edits are in-column; no separate Edit CTA) -->
           <div class="border-t-2 md:border-t-3 border-gray-200 pt-4 md:pt-8">
             <div class="flex flex-col md:flex-row gap-2 md:gap-3 lg:gap-4">
-              <button onclick="editWithHumanLessonModal()"
-                class="flex-1 bg-gradient-to-r from-amber-500 to-amber-600 text-white py-2 md:py-3 px-4 md:px-6 rounded-lg md:rounded-xl hover:from-amber-600 hover:to-amber-700 transition-all font-bold flex items-center justify-center gap-2 shadow-md hover:shadow-lg text-sm md:text-base">
-                <i class="fas fa-pen-to-square text-sm md:text-base"></i>
-                <span>✏️ Edit</span>
-              </button>
               <button onclick="closeViewLessonModal()"
                 class="flex-1 bg-gray-200 text-gray-800 py-2 md:py-3 px-4 md:px-6 rounded-lg md:rounded-xl hover:bg-gray-300 transition-colors font-bold flex items-center justify-center gap-2 text-sm md:text-base">
                 <i class="fas fa-times text-sm md:text-base"></i>
                 <span>Close</span>
               </button>
               <button onclick="finalizeNewVersionLesson()"
-                class="flex-1 bg-gradient-to-r from-green-600 to-emerald-600 text-white py-2 md:py-3 px-4 md:px-6 rounded-lg md:rounded-xl hover:from-green-700 hover:to-emerald-700 transition-all font-bold flex items-center justify-center gap-2 shadow-md hover:shadow-lg text-sm md:text-base">
+                id="finalizeVersionBtn"
+                class="hidden flex-1 bg-gradient-to-r from-green-600 to-emerald-600 text-white py-2 md:py-3 px-4 md:px-6 rounded-lg md:rounded-xl hover:from-green-700 hover:to-emerald-700 transition-all font-bold flex items-center justify-center gap-2 shadow-md hover:shadow-lg text-sm md:text-base">
                 <i class="fas fa-check-circle text-sm md:text-base"></i>
                 <span>✅ Finalize</span>
               </button>
@@ -3374,6 +3422,7 @@
       let audioChunks = [];
       let mediaStream = null;
       let ttsAudio = null;
+      let ttsObjectUrl = null;
       let currentChatMenuId = null;
       let lessonCreationCompleted = false; // Flag to track if first lesson is created
 
@@ -3592,6 +3641,7 @@
 
       // Show Math Demo Tab with example formulas and ensure only the new content is typeset
       function showMathDemo() {
+        stopTextToSpeechSession();
         deactivateAllTabs();
         const mathDemoTabBtn = document.getElementById('mathDemoTabBtn');
         if (mathDemoTabBtn) mathDemoTabBtn.classList.add('active-tab');
@@ -3636,6 +3686,75 @@
       // Current PDF/Lesson data (stored in localStorage so it persists across tabs)
       let currentPDFData = null;
       let currentLessonMarkdown = null;
+      const LESSON_SAVE_SIGNATURES_KEY = 'teacher_saved_lesson_signatures';
+      const LESSON_USED_TITLES_KEY = 'teacher_used_lesson_titles';
+      const LESSON_SAVE_META_KEY = 'teacher_last_saved_lesson_meta';
+
+      function getSavedLessonSignatures() {
+        try {
+          const raw = JSON.parse(localStorage.getItem(LESSON_SAVE_SIGNATURES_KEY) || '[]');
+          return Array.isArray(raw) ? raw : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function persistSavedLessonSignatures(signatures) {
+        try {
+          localStorage.setItem(LESSON_SAVE_SIGNATURES_KEY, JSON.stringify(Array.isArray(signatures) ? signatures : []));
+        } catch (e) {
+          console.error('Failed to persist saved lesson signatures', e);
+        }
+      }
+
+      function getUsedLessonTitles() {
+        try {
+          const raw = JSON.parse(localStorage.getItem(LESSON_USED_TITLES_KEY) || '[]');
+          return Array.isArray(raw) ? raw : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function persistUsedLessonTitles(titles) {
+        try {
+          localStorage.setItem(LESSON_USED_TITLES_KEY, JSON.stringify(Array.isArray(titles) ? titles : []));
+        } catch (e) {
+          console.error('Failed to persist used lesson titles', e);
+        }
+      }
+
+      function setSaveLessonButtonsVisible(isVisible) {
+        const saveBtn = document.getElementById('saveLessonBtn');
+        const floatingSaveItem = document.getElementById('floatingSaveLessonItem');
+        if (saveBtn) {
+          if (isVisible) {
+            saveBtn.classList.remove('hidden');
+            saveBtn.classList.add('md:flex');
+          } else {
+            saveBtn.classList.add('hidden');
+          }
+        }
+        if (floatingSaveItem) {
+          floatingSaveItem.classList.toggle('hidden', !isVisible);
+        }
+      }
+
+      async function refreshSaveLessonAvailability() {
+        let canSave = !!(currentLessonMarkdown && String(currentLessonMarkdown).trim());
+        if (window.currentRAGThreadId) {
+          try {
+            const res = await fetch('/api/rag/thread/' + encodeURIComponent(window.currentRAGThreadId) + '/finalized-lesson', { method: 'GET', credentials: 'include' });
+            const data = await res.json().catch(function () { return {}; });
+            if (res.ok && data && data.success && (data.last_lesson_text || '').trim()) {
+              canSave = true;
+            }
+          } catch (e) {
+            console.warn('Failed to evaluate finalized lesson availability:', e);
+          }
+        }
+        setSaveLessonButtonsVisible(canSave);
+      }
 
       // Save current PDF data to localStorage
       function savePDFDataToStorage() {
@@ -3677,6 +3796,7 @@
 
       // Initialize on page load
       document.addEventListener('DOMContentLoaded', function () {
+        setSaveLessonButtonsVisible(false);
         // Hide loading overlay if it exists
         const loadingOverlay = document.getElementById('loading-overlay');
         if (loadingOverlay) {
@@ -3904,6 +4024,15 @@
         }
 
         // Helper to create chat item HTML
+        function sidebarChatTitle(rawTitle) {
+          let title = (rawTitle || '').toString().trim();
+          if (!title) title = 'New Conversation';
+          if (/^chat\s*:/i.test(title)) {
+            title = title.replace(/^chat\s*:/i, '').trim() || 'New Conversation';
+          }
+          return `Chat: ${title}`;
+        }
+
         function createChatItemHTML(chat) {
           const isActive = chat.id === currentChatId ? 'active' : '';
           const snippet = chat.lastMessageSnippet ? escapeHtml(chat.lastMessageSnippet) : '';
@@ -3913,7 +4042,7 @@
             <div class="flex items-center justify-between">
               <div class="flex-1 min-w-0">
                 <div class="flex items-center gap-2">
-                  <p class="text-sm text-gray-900 truncate flex-1">${escapeHtml(chat.title)}</p>
+                  <p class="text-sm text-gray-900 truncate flex-1">${escapeHtml(sidebarChatTitle(chat.title))}</p>
                   ${unread}
                 </div>
                 <p class="text-xs text-gray-500 truncate">${snippet || formatTime(chat.timestamp)}</p>
@@ -4172,7 +4301,12 @@
                         <input type="text" id="lessonTitle" 
                                class="w-full px-4 md:px-5 py-2.5 md:py-3.5 border-2 border-gray-200 rounded-lg md:rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all placeholder-gray-400 font-medium text-gray-900 text-sm md:text-base"
                                placeholder="e.g., 'Introduction to Algebra'"
+                               oninput="clearLessonTitleFormError()"
                                required>
+                        <div id="lessonTitleError" class="text-red-600 text-xs md:text-sm mt-2 hidden flex items-start gap-2 bg-red-50 p-2 md:p-3 rounded-lg border border-red-200" role="alert">
+                            <i class="fas fa-exclamation-circle flex-shrink-0 mt-0.5 text-sm md:text-base"></i>
+                            <span id="lessonTitleErrorText" class="font-medium"></span>
+                        </div>
                     </div>
 
                     <!-- Subject and Grade Row -->
@@ -4410,6 +4544,30 @@
         });
       }
 
+      function clearLessonTitleFormError() {
+        const wrap = document.getElementById('lessonTitleError');
+        const textEl = document.getElementById('lessonTitleErrorText');
+        const input = document.getElementById('lessonTitle');
+        if (wrap) wrap.classList.add('hidden');
+        if (textEl) textEl.textContent = '';
+        if (input) {
+          input.classList.remove('border-red-500', 'ring-2', 'ring-red-200');
+          input.classList.add('border-gray-200');
+        }
+      }
+
+      function showLessonTitleFormError(message) {
+        const wrap = document.getElementById('lessonTitleError');
+        const textEl = document.getElementById('lessonTitleErrorText');
+        const input = document.getElementById('lessonTitle');
+        if (textEl) textEl.textContent = message;
+        if (wrap) wrap.classList.remove('hidden');
+        if (input) {
+          input.classList.remove('border-gray-200');
+          input.classList.add('border-red-500', 'ring-2', 'ring-red-200');
+        }
+      }
+
       // Clear file selection
       function clearFileSelection() {
         const fileInput = document.getElementById('pdfFileInput');
@@ -4422,7 +4580,7 @@
       }
 
       // Step 1 processing with better validation
-      function processCreateLessonStep1() {
+      async function processCreateLessonStep1() {
         console.log('processCreateLessonStep1 called');
 
         // Get elements directly from the document
@@ -4488,6 +4646,22 @@
         if (!file.type.includes('pdf')) {
           alert('Please upload a PDF file only.');
           return;
+        }
+
+        try {
+          const checkRes = await fetch(
+            '/api/lessons/check_title_exists?' + new URLSearchParams({ title: lessonTitle }),
+            { method: 'GET', credentials: 'include' }
+          );
+          const checkData = await checkRes.json().catch(function () { return {}; });
+          if (checkRes.ok && checkData.exists) {
+            showLessonTitleFormError('This title is already used by another lesson. Please choose a different title.');
+            lessonTitleInput.focus();
+            return;
+          }
+        } catch (e) {
+          console.warn('Could not verify lesson title uniqueness:', e);
+          showToast('Could not verify if this title is available. If the problem persists, check your connection.', 'warning', 3500);
         }
 
         console.log('All validations passed, proceeding to step 2');
@@ -4606,12 +4780,35 @@
 
       // Graceful cancel for create-lesson upload: abort in-flight request or revoke Celery task, then close modal
       function cancelCreateLessonUpload() {
+        window._ingestCancelRequested = true;
+        const cancelPayload = {
+          thread_id: window._ingestPendingThreadId || null
+        };
         if (window._ingestTaskId) {
-          fetch('/api/rag/ingest/cancel/' + window._ingestTaskId, { method: 'POST', credentials: 'include' }).catch(function() {});
-          window._ingestCancelRequested = true;
+          fetch('/api/rag/ingest/cancel/' + window._ingestTaskId, {
+            method: 'POST',
+            credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(cancelPayload)
+          }).catch(function() {});
         }
         if (window._ingestAbortController) {
           window._ingestAbortController.abort();
+        }
+        // Preserve the user's currently opened chat/thread after cancellation.
+        if (Object.prototype.hasOwnProperty.call(window, '_ingestPrevThreadId')) {
+          window.currentRAGThreadId = window._ingestPrevThreadId || null;
+          try {
+            if (window.currentRAGThreadId) localStorage.setItem('teacher_currentRAGThreadId', window.currentRAGThreadId);
+            else localStorage.removeItem('teacher_currentRAGThreadId');
+          } catch (e) {}
+        }
+        if (Object.prototype.hasOwnProperty.call(window, '_ingestPrevConversationId')) {
+          window.currentRAGConversationId = window._ingestPrevConversationId != null ? window._ingestPrevConversationId : null;
+          try {
+            if (window.currentRAGConversationId != null) localStorage.setItem('teacher_currentRAGConversationId', String(window.currentRAGConversationId));
+            else localStorage.removeItem('teacher_currentRAGConversationId');
+          } catch (e) {}
         }
         closeCreateLessonModal();
       }
@@ -4629,10 +4826,16 @@
           closeCreateLessonModal();
           return;
         }
+        // Snapshot currently opened chat so cancel never hijacks user context.
+        window._ingestPrevThreadId = window.currentRAGThreadId || null;
+        window._ingestPrevConversationId = window.currentRAGConversationId != null ? window.currentRAGConversationId : null;
         window._ingestAbortController = new AbortController();
         window._ingestTaskId = null;
         window._ingestCancelRequested = false;
         window._ingestCompletedSuccessfully = false;
+        window._ingestPendingThreadId = null;
+        let pendingThreadId = null;
+        let pendingConversationId = null;
         const formData = new FormData();
         formData.append('file', file);
         formData.append('create_new_thread', 'true');
@@ -4669,11 +4872,17 @@
           const data = await response.json().catch(() => ({}));
           let threadId = data.thread_id || null;
           let conversationId = data.conversation_id != null ? data.conversation_id : null;
+          pendingThreadId = threadId;
+          pendingConversationId = conversationId;
+          window._ingestPendingThreadId = pendingThreadId;
           if (data.task_id && data.status === 'processing') {
             window._ingestTaskId = data.task_id;
             if (progressStatus) progressStatus.textContent = 'Processing in background...';
             threadId = data.thread_id || null;
             conversationId = data.conversation_id != null ? data.conversation_id : null;
+            pendingThreadId = threadId;
+            pendingConversationId = conversationId;
+            window._ingestPendingThreadId = pendingThreadId;
             const taskId = data.task_id;
             const pollMax = 120;
             for (let i = 0; i < pollMax; i++) {
@@ -4699,6 +4908,9 @@
               if (statusData.status === 'success') {
                 threadId = statusData.thread_id || threadId;
                 conversationId = statusData.conversation_id != null ? statusData.conversation_id : conversationId;
+                pendingThreadId = threadId;
+                pendingConversationId = conversationId;
+                window._ingestPendingThreadId = pendingThreadId;
                 window._ingestCompletedSuccessfully = true;
                 break;
               }
@@ -4709,29 +4921,41 @@
               }
             }
           }
-          if (threadId) {
-            window.currentRAGThreadId = threadId;
-            try { localStorage.setItem('teacher_currentRAGThreadId', threadId); } catch (e) {}
-          }
-          if (conversationId != null) {
-            window.currentRAGConversationId = conversationId;
-            try { localStorage.setItem('teacher_currentRAGConversationId', String(conversationId)); } catch (e) {}
-            if (window._createLessonMeta) {
-              window._createLessonMeta.conversationId = conversationId;
-              window._createLessonMeta.threadId = threadId;
+          const ingestSuccess = !window._ingestCancelRequested && (window._ingestCompletedSuccessfully || (!data.task_id && threadId)) && threadId;
+
+          // Commit new thread/conversation only after confirmed success.
+          if (ingestSuccess) {
+            if (threadId) {
+              window.currentRAGThreadId = threadId;
+              try { localStorage.setItem('teacher_currentRAGThreadId', threadId); } catch (e) {}
             }
-          }
-          if (!window._ingestCancelRequested && (window._ingestCompletedSuccessfully || (!data.task_id && threadId)) && threadId) {
+            if (conversationId != null) {
+              window.currentRAGConversationId = conversationId;
+              try { localStorage.setItem('teacher_currentRAGConversationId', String(conversationId)); } catch (e) {}
+              if (window._createLessonMeta) {
+                window._createLessonMeta.conversationId = conversationId;
+                window._createLessonMeta.threadId = threadId;
+              }
+            }
             setTimeout(() => {
               showCreateLessonStep3(fileName, fileSize, lessonTitle, lessonContext, lessonSubject, lessonGrade);
             }, 500);
           } else {
+            // Best-effort cleanup for cancelled thread so it cannot be used accidentally.
+            if (window._ingestCancelRequested && pendingThreadId) {
+              fetch('/api/rag/thread/' + encodeURIComponent(pendingThreadId), {
+                method: 'DELETE',
+                credentials: 'include'
+              }).catch(function() {});
+            }
             closeCreateLessonModal();
           }
+          window._ingestPendingThreadId = null;
         } catch (e) {
           clearInterval(progressInterval);
           const isAbort = e && (e.name === 'AbortError' || e.message === 'The user aborted a request.');
           if (!isAbort) showToast('Network error. Please try again.', 'error');
+          window._ingestPendingThreadId = null;
           closeCreateLessonModal();
         }
       }
@@ -5072,6 +5296,7 @@ Last Updated: ${new Date().toLocaleDateString()}`;
         var metaConvId = (window._createLessonMeta && window._createLessonMeta.conversationId) || null;
         var newConvId = metaConvId != null ? metaConvId : window.currentRAGConversationId;
         if (newConvId != null) {
+          setBackendConversationTitle(newConvId, lessonTitle);
           loadChatHistoryFromBackend().then(function () {
             return loadChatPromise(newConvId);
           }).then(function () {
@@ -5103,10 +5328,12 @@ Last Updated: ${new Date().toLocaleDateString()}`;
 
       // Show My Lessons Page (API-integrated: fetches from /api/lessons/my_lessons)
       async function showMyLessonsPage() {
+        stopTextToSpeechSession();
         // Deactivate all tabs, then activate lessons tab
         deactivateAllTabs();
-        const lessonsTabBtn = document.getElementById('lessonsTabBtn');
-        if (lessonsTabBtn) lessonsTabBtn.classList.add('active-tab');
+        document.querySelectorAll('#lessonsTabBtn').forEach(function (btn) {
+          btn.classList.add('active-tab');
+        });
 
         // Hide chat input area and floating button
         const chatInputArea = document.getElementById('chatInputArea');
@@ -5129,18 +5356,25 @@ Last Updated: ${new Date().toLocaleDateString()}`;
 
         let lessons = [];
         try {
-          const response = await fetch('/api/lessons/my_lessons', { method: 'GET', credentials: 'include' });
+          const params = new URLSearchParams({
+            page: String(currentPage),
+            per_page: String(lessonsPerPage)
+          });
+          if (teacherLessonSearchTerm) params.set('q', teacherLessonSearchTerm);
+          const response = await fetch('/api/lessons/my_lessons?' + params.toString(), { method: 'GET', credentials: 'include' });
           if (response.ok) {
             const data = await response.json();
             lessons = data.lessons || [];
+            teacherLessonsTotalPages = Math.max(1, Number(data.total_pages || 1));
+            teacherLessonsTotalCount = Number(data.total || lessons.length || 0);
+            currentPage = Math.max(1, Number(data.page || currentPage));
           }
         } catch (e) {
           console.error('Failed to load lessons', e);
           showToast('Failed to load lessons', 'error');
         }
 
-        // Sort by date (newest first)
-        lessons.sort((a, b) => new Date((b.created_at || b.updated_at || 0)) - new Date((a.created_at || a.updated_at || 0)));
+        // Keep current page lessons only (server-side pagination)
         window.availableLessons = lessons;
 
         // If no lessons, show empty state
@@ -5235,6 +5469,7 @@ Last Updated: ${new Date().toLocaleDateString()}`;
                id="lessonSearch" 
                placeholder="Search lessons by title, subject, or grade..." 
                class="search-input"
+               value="${teacherLessonSearchTerm}"
                oninput="filterLessons(this.value)">
       </div>
       
@@ -5274,6 +5509,9 @@ Last Updated: ${new Date().toLocaleDateString()}`;
                     <button class="action-btn edit-btn" title="Edit" onclick="editLesson('${lesson.id}')">
                       <i class="fas fa-edit"></i>
                     </button>
+                    <button class="action-btn" style="background: #d1fae5; color: #065f46;" title="Download DOCX" onclick="downloadLessonDocx('${lesson.id}')">
+                      <i class="fas fa-file-word"></i>
+                    </button>
                     <button class="action-btn" style="background: #dbeafe; color: #1e40af;" title="Download PPT" onclick="downloadLessonPPT('${lesson.id}')">
                       <i class="fas fa-file-powerpoint"></i>
                     </button>
@@ -5297,7 +5535,7 @@ Last Updated: ${new Date().toLocaleDateString()}`;
           <button class="pagination-btn" onclick="previousPage()" id="prevBtn" disabled>
             Previous
           </button>
-          <span class="pagination-info" id="pageInfo">Page 1 of 1</span>
+          <span class="pagination-info" id="pageInfo">Page ${currentPage} of ${teacherLessonsTotalPages}</span>
           <button class="pagination-btn" onclick="nextPage()" id="nextBtn" disabled>
             Next
           </button>
@@ -5313,16 +5551,9 @@ Last Updated: ${new Date().toLocaleDateString()}`;
 
       // Filter lessons based on search
       function filterLessons(searchTerm) {
-        const tableBody = document.getElementById('lessonsTableBody');
-        if (!tableBody) return;
-
-        const rows = tableBody.querySelectorAll('tr');
-        searchTerm = searchTerm.toLowerCase();
-
-        rows.forEach(row => {
-          const text = row.textContent.toLowerCase();
-          row.style.display = text.includes(searchTerm) ? '' : 'none';
-        });
+        teacherLessonSearchTerm = (searchTerm || '').trim();
+        currentPage = 1;
+        showMyLessonsPage();
       }
 
       // Find lesson by ID
@@ -5366,6 +5597,46 @@ Last Updated: ${new Date().toLocaleDateString()}`;
         }
       }
 
+      // Render markdown into an element and apply post-processing (math/code formatting)
+      function renderLessonMarkdown(el, markdownText, emptyHtml) {
+        if (!el) return;
+        const raw = (markdownText == null) ? '' : String(markdownText);
+        if (!raw.trim()) {
+          el.innerHTML = emptyHtml || '';
+          return;
+        }
+
+        if (el.tagName === 'TEXTAREA') {
+          el.value = raw;
+          return;
+        }
+
+        el.classList.add('tex2jax_process');
+        if (typeof TeacherChatFormatter !== 'undefined' && TeacherChatFormatter.formatChatResponse) {
+          el.innerHTML = TeacherChatFormatter.formatChatResponse(raw);
+        } else if (typeof marked !== 'undefined' && marked.parse) {
+          el.innerHTML = marked.parse(raw);
+        } else {
+          el.textContent = raw;
+        }
+
+        if (typeof TeacherChatFormatter !== 'undefined' && TeacherChatFormatter.processRenderedContent) {
+          TeacherChatFormatter.processRenderedContent(el);
+        } else if (typeof window.typesetMathIn === 'function') {
+          window.typesetMathIn(el).catch(function () {});
+        }
+      }
+
+      function setFinalizeButtonVisible(isVisible) {
+        const finalizeBtn = document.getElementById('finalizeVersionBtn');
+        if (!finalizeBtn) return;
+        if (isVisible) {
+          finalizeBtn.classList.remove('hidden');
+        } else {
+          finalizeBtn.classList.add('hidden');
+        }
+      }
+
       // Populate the view lesson modal with data
       async function populateViewLessonModal(lesson) {
         try {
@@ -5393,11 +5664,10 @@ Last Updated: ${new Date().toLocaleDateString()}`;
           const subjectEl = document.getElementById('viewLessonSubject');
           if (subjectEl) subjectEl.textContent = lesson.subject || 'General';
 
-          // Populate current version preview (support markdown via marked if available)
+          // Populate current version preview
           const rawContent = lesson.content || lesson.body || 'No content yet';
-          const currentVersionHtml = (typeof marked !== 'undefined' && rawContent) ? marked.parse(rawContent) : escapeHtml(rawContent);
           const currentEl = document.getElementById('viewLessonCurrent');
-          if (currentEl) currentEl.innerHTML = currentVersionHtml;
+          renderLessonMarkdown(currentEl, rawContent);
 
           // Load draft content from backend so edits persist across sessions
           const draftTextarea = document.getElementById('viewLessonDraft');
@@ -5416,13 +5686,16 @@ Last Updated: ${new Date().toLocaleDateString()}`;
             } catch (e) {
               console.warn('get_draft error:', e);
             }
-            if (!draftValue) {
-              draftTextarea.innerHTML = '<span class="text-gray-400 italic">Draft will appear here after applying AI or making manual edits...</span>';
-            } else if (typeof marked !== 'undefined') {
-              draftTextarea.innerHTML = marked.parse(draftValue);
-            } else {
-              draftTextarea.textContent = draftValue;
-            }
+            renderLessonMarkdown(
+              draftTextarea,
+              draftValue,
+              '<span class="text-gray-400 italic">Draft will appear here after applying AI or making manual edits...</span>'
+            );
+            // Finalize button should be hidden until user edits the draft.
+            setFinalizeButtonVisible(false);
+            draftTextarea.oninput = function () {
+              setFinalizeButtonVisible(true);
+            };
           }
 
           // Populate version history with dropdown
@@ -5532,9 +5805,10 @@ Last Updated: ${new Date().toLocaleDateString()}`;
             modal.style.visibility = 'visible';
             modal.style.opacity = '1';
             modal.style.pointerEvents = 'auto';
-            modal.style.zIndex = '99999';
+            /* Stay below #toastContainer so Save Draft / errors are visible */
+            modal.style.zIndex = '10040';
             modal.setAttribute('aria-hidden', 'false');
-            console.log('📺 Step 5: Applied inline styles (zIndex=99999)');
+            console.log('📺 Step 5: Applied inline styles (zIndex=10040)');
           
           // Step 5: Check what browser computed
           const computed = window.getComputedStyle(modal);
@@ -5638,11 +5912,9 @@ Last Updated: ${new Date().toLocaleDateString()}`;
           const draftEl = document.getElementById('viewLessonDraft');
           if (draftEl) {
             // Render improved content as formatted HTML while preserving text content for backend via innerText
-            if (typeof marked !== 'undefined' && improved) {
-              draftEl.innerHTML = marked.parse(improved);
-            } else {
-              draftEl.textContent = improved;
-            }
+            renderLessonMarkdown(draftEl, improved);
+            // AI-generated draft is a valid draft change; allow finalization immediately.
+            setFinalizeButtonVisible(true);
           }
 
           showToast('AI enhancement applied to draft!', 'success', 2500);
@@ -5780,11 +6052,7 @@ Last Updated: ${new Date().toLocaleDateString()}`;
         if (versionContent) {
           const draftTextarea = document.getElementById('viewLessonDraft');
           if (draftTextarea) {
-            if (typeof marked !== 'undefined') {
-              draftTextarea.innerHTML = marked.parse(versionContent);
-            } else {
-              draftTextarea.textContent = versionContent;
-            }
+            renderLessonMarkdown(draftTextarea, versionContent);
             draftTextarea.focus();
           }
 
@@ -5853,19 +6121,63 @@ Last Updated: ${new Date().toLocaleDateString()}`;
         }
       }
 
-      // Download lesson as PPT - API: GET /api/lessons/download_lesson_ppt/:id
-      async function downloadLessonPPT(lessonId) {
+      function getFilenameFromContentDisposition(contentDisposition, fallbackName) {
+        if (!contentDisposition) return fallbackName;
+        const utf8Match = contentDisposition.match(/filename\*=UTF-8''([^;\n]+)/i);
+        if (utf8Match && utf8Match[1]) {
+          try {
+            return decodeURIComponent(utf8Match[1].replace(/['"]/g, '').trim());
+          } catch (_) {
+            return utf8Match[1].replace(/['"]/g, '').trim();
+          }
+        }
+        const simpleMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/i);
+        return (simpleMatch && simpleMatch[1]) ? simpleMatch[1].replace(/['"]/g, '').trim() : fallbackName;
+      }
+
+      async function downloadLessonDocx(lessonId) {
         if (!lessonId) return;
         try {
-          showToast('Preparing PPT download...', 'info');
-          const response = await fetch('/api/lessons/download_lesson_ppt/' + lessonId, { method: 'GET', credentials: 'include' });
-          if (!response.ok) { showToast('Download failed', 'error'); return; }
+          showToast('Preparing DOCX download...', 'info');
+          const response = await fetch('/api/lessons/download_lesson/' + encodeURIComponent(String(lessonId)), { method: 'GET', credentials: 'include' });
+          if (!response.ok) {
+            const data = await response.json().catch(() => ({}));
+            showToast(data.error || 'Download failed', 'error');
+            return;
+          }
           const blob = await response.blob();
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
           a.href = url;
           const cd = response.headers.get('Content-Disposition');
-          a.download = (cd && cd.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/) && RegExp.$1.replace(/['"]/g, '')) || 'lesson_' + lessonId + '.pptx';
+          a.download = getFilenameFromContentDisposition(cd, 'lesson_' + lessonId + '.docx');
+          document.body.appendChild(a);
+          a.click();
+          URL.revokeObjectURL(url);
+          a.remove();
+          showToast('Lesson downloaded as DOCX!', 'success');
+        } catch (e) {
+          showToast('Error downloading DOCX', 'error');
+        }
+      }
+
+      // Download lesson as PPT - API: GET /api/lessons/download_lesson_ppt/:id
+      async function downloadLessonPPT(lessonId) {
+        if (!lessonId) return;
+        try {
+          showToast('Preparing PPT download...', 'info');
+          const response = await fetch('/api/lessons/download_lesson_ppt/' + encodeURIComponent(String(lessonId)), { method: 'GET', credentials: 'include' });
+          if (!response.ok) {
+            const data = await response.json().catch(() => ({}));
+            showToast(data.error || 'Download failed', 'error');
+            return;
+          }
+          const blob = await response.blob();
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          const cd = response.headers.get('Content-Disposition');
+          a.download = getFilenameFromContentDisposition(cd, 'lesson_' + lessonId + '.pptx');
           document.body.appendChild(a);
           a.click();
           URL.revokeObjectURL(url);
@@ -5876,40 +6188,264 @@ Last Updated: ${new Date().toLocaleDateString()}`;
         }
       }
 
+      function normalizeFaqQuestionText(question) {
+        let text = String(question || '').toLowerCase().trim();
+        if (!text) return '';
+
+        const replacements = [
+          [/\bwhat's\b/g, 'what is'],
+          [/\bwhats\b/g, 'what is'],
+          [/\bwho's\b/g, 'who is'],
+          [/\bwhere's\b/g, 'where is'],
+          [/\bhow's\b/g, 'how is'],
+          [/\bit's\b/g, 'it is']
+        ];
+        replacements.forEach(function(pair) {
+          text = text.replace(pair[0], pair[1]);
+        });
+
+        text = text.replace(/[^\w\s]/g, ' ').replace(/\s+/g, ' ').trim();
+        text = text.replace(/^(what is\s+)?rephrased question\s+/, '').trim();
+        text = text.replace(/^(please\s+)?(can|could|would)\s+you\s+(tell|explain|define|describe)\s+/, '');
+        text = text.replace(/^(can|could)\s+you\s+tell\s+me\s+/, '');
+        text = text.replace(/^please\s+/, '').trim();
+
+        const prefixes = [
+          'what is the meaning of ',
+          'what is meaning of ',
+          'what are the different types of ',
+          'meaning of ',
+          'define ',
+          'explain ',
+          'what is ',
+          'what are '
+        ];
+        let core = text;
+        for (let i = 0; i < prefixes.length; i++) {
+          if (core.indexOf(prefixes[i]) === 0) {
+            core = core.slice(prefixes[i].length).trim();
+            break;
+          }
+        }
+        core = core.replace(/^(a|an|the)\s+/, '').replace(/\s+/g, ' ').trim();
+        if (!core) return text;
+        return 'what is ' + core;
+      }
+
+      function formatFaqQuestionFromKey(questionKey) {
+        const q = String(questionKey || '').trim();
+        if (!q) return '';
+        const withMark = q.endsWith('?') ? q : (q + '?');
+        return withMark.charAt(0).toUpperCase() + withMark.slice(1);
+      }
+
+      function renderFaqAnswerContent(answer) {
+        const text = String(answer || '');
+        if (!text.trim()) {
+          return '<p class="text-sm text-gray-500 italic">Answer unavailable.</p>';
+        }
+        try {
+          if (typeof TeacherChatFormatter !== 'undefined' && TeacherChatFormatter.formatChatResponse) {
+            return TeacherChatFormatter.formatChatResponse(text);
+          }
+        } catch (e) {
+          console.warn('TeacherChatFormatter.formatChatResponse failed for FAQ answer', e);
+        }
+        return escapeHtml(text).replace(/\n/g, '<br>');
+      }
+
+      function applyFaqAnswerFormatting(node) {
+        if (!node) return;
+        try {
+          if (typeof TeacherChatFormatter !== 'undefined' && TeacherChatFormatter.processRenderedContent) {
+            TeacherChatFormatter.processRenderedContent(node);
+            return;
+          }
+        } catch (e) {
+          console.warn('TeacherChatFormatter.processRenderedContent failed for FAQ answer', e);
+        }
+      }
+
+      function toggleFaqAnswer(button) {
+        const card = button ? button.closest('.faq-modern-card') : null;
+        if (!card) return;
+        const answer = card.querySelector('.faq-modern-answer');
+        const chevron = card.querySelector('.faq-modern-chevron');
+        if (!answer) return;
+        const isHidden = answer.classList.contains('hidden');
+        if (isHidden) {
+          answer.classList.remove('hidden');
+          card.classList.add('ring-2', 'ring-primary-100');
+          if (chevron) chevron.classList.add('rotate-180');
+        } else {
+          answer.classList.add('hidden');
+          card.classList.remove('ring-2', 'ring-primary-100');
+          if (chevron) chevron.classList.remove('rotate-180');
+        }
+      }
+
+      function copyFaqQuestion(button) {
+        try {
+          const card = button ? button.closest('.faq-modern-card') : null;
+          const titleEl = card ? card.querySelector('.faq-modern-question') : null;
+          const text = titleEl ? String(titleEl.textContent || '').trim() : '';
+          if (!text) return;
+          navigator.clipboard.writeText(text).then(function() {
+            showToast('Question copied', 'success', 1200);
+          }).catch(function() {
+            showToast('Copy failed', 'error', 1200);
+          });
+        } catch (e) {
+          showToast('Copy failed', 'error', 1200);
+        }
+      }
+
+      function mergeFrequentFaqs(rawFaqs) {
+        const grouped = {};
+        (Array.isArray(rawFaqs) ? rawFaqs : []).forEach(function(item) {
+          const key = normalizeFaqQuestionText(item.question || item.question_key || '');
+          if (!key) return;
+          const count = Number(item.times_asked || item.count || 1) || 1;
+          if (!grouped[key]) {
+            grouped[key] = {
+              question_key: key,
+              count: 0,
+              answer: item.answer || ''
+            };
+          }
+          grouped[key].count += count;
+          if (!grouped[key].answer && item.answer) {
+            grouped[key].answer = item.answer;
+          }
+        });
+
+        // Only include genuinely frequent questions (asked 2+ times).
+        return Object.keys(grouped)
+          .map(function(key) {
+            return {
+              question_key: key,
+              question: formatFaqQuestionFromKey(key),
+              count: grouped[key].count,
+              times_asked: grouped[key].count,
+              answer: grouped[key].answer || ''
+            };
+          })
+          .filter(function(item) { return item.count >= 2; })
+          .sort(function(a, b) { return b.count - a.count; });
+      }
+
       // Show FAQ for lesson - API: GET /api/lessons/faqs/:id
       async function showLessonFAQ(lessonId) {
         if (!lessonId) return;
         try {
           const response = await fetch('/api/lessons/faqs/' + lessonId, { method: 'GET', credentials: 'include' });
           const data = response.ok ? await response.json() : { faqs: [] };
-          const faqs = data.faqs || [];
+          const faqs = mergeFrequentFaqs(data.faqs || []);
           const lessonTitle = (window.availableLessons && window.availableLessons.find(function(l) { return String(l.id) === String(lessonId); })) ? (window.availableLessons.find(function(l) { return String(l.id) === String(lessonId); }).title) : 'Lesson';
-          const faqRows = faqs.length ? faqs.map(function(faq) {
-            return '<div class="border-l-4 border-primary-500 pl-3 py-2"><h4 class="text-sm font-medium text-gray-900">' + (faq.question || '') + '</h4><p class="text-xs text-gray-600 mt-1">Times asked: ' + (faq.times_asked || faq.count || 1) + '</p></div>';
-          }).join('') : '<p class="text-gray-500 text-sm">No student questions for this lesson yet.</p>';
+          const totalAsks = faqs.reduce(function(sum, row) { return sum + Number(row.times_asked || row.count || 0); }, 0);
+          const faqRows = faqs.length ? faqs.map(function(faq, idx) {
+            const renderedAnswer = renderFaqAnswerContent(faq.answer);
+            return `
+              <div class="faq-modern-card rounded-2xl border border-primary-100 bg-white p-4 shadow-sm transition-all duration-200 hover:shadow-md">
+                <div class="flex items-start gap-3">
+                  <button type="button"
+                          onclick="toggleFaqAnswer(this)"
+                          class="mt-0.5 flex-shrink-0 w-8 h-8 rounded-full bg-primary-50 text-primary-700 hover:bg-primary-100 transition-colors flex items-center justify-center"
+                          aria-label="Toggle answer">
+                    <i class="faq-modern-chevron fas fa-chevron-down transition-transform duration-200"></i>
+                  </button>
+                  <div class="flex-1 min-w-0">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <h4 class="faq-modern-question text-sm md:text-base font-semibold text-gray-900 leading-6">${escapeHtml(faq.question || '')}</h4>
+                      <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-primary-100 text-primary-700 whitespace-nowrap">
+                        <i class="fas fa-fire-alt mr-1"></i> ${faq.times_asked || faq.count || 1} asks
+                      </span>
+                    </div>
+                    <div class="mt-2 flex items-center gap-2">
+                      <span class="text-[11px] uppercase tracking-wide text-gray-400 font-semibold">FAQ #${idx + 1}</span>
+                      <span class="text-gray-300">•</span>
+                      <button type="button"
+                              onclick="copyFaqQuestion(this)"
+                              class="text-xs text-primary-600 hover:text-primary-700 font-medium inline-flex items-center gap-1">
+                        <i class="far fa-copy"></i> Copy question
+                      </button>
+                    </div>
+                  </div>
+                </div>
+                <div class="faq-modern-answer hidden mt-4 rounded-xl bg-gradient-to-b from-gray-50 to-white border border-gray-100 p-4">
+                  <p class="text-[11px] font-semibold text-gray-500 mb-2 uppercase tracking-wide">Answer</p>
+                  <div class="prose prose-sm max-w-none text-gray-800 tex2jax_process">${renderedAnswer}</div>
+                </div>
+              </div>
+            `;
+          }).join('') : `
+            <div class="rounded-2xl border border-dashed border-gray-300 bg-gray-50/70 p-8 text-center">
+              <div class="w-12 h-12 mx-auto rounded-full bg-white border border-gray-200 flex items-center justify-center text-gray-400">
+                <i class="fas fa-comments"></i>
+              </div>
+              <p class="mt-3 text-sm font-semibold text-gray-700">No frequently asked questions yet</p>
+              <p class="text-xs text-gray-500 mt-1">FAQs appear here after students ask similar questions more than once.</p>
+            </div>
+          `;
           const faqContent = `
-      <div class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[70] p-4" id="faqModalOverlay">
-        <div class="bg-white rounded-xl p-6 max-w-md w-full max-h-[80vh] overflow-y-auto">
-          <div class="flex items-center justify-between mb-4">
-            <h3 class="text-lg font-semibold text-gray-900">Student questions - ${lessonTitle}</h3>
-            <button onclick="document.getElementById('faqModalOverlay').remove()" class="text-gray-400 hover:text-gray-600">
-              <i class="fas fa-times"></i>
+      <div class="fixed inset-0 bg-black/55 backdrop-blur-[2px] flex items-center justify-center p-3 md:p-6 pointer-events-auto" id="faqModalOverlay" style="z-index:10050">
+        <div class="bg-white rounded-2xl w-full max-w-3xl max-h-[88vh] shadow-2xl border border-gray-100 flex flex-col min-h-0 overflow-hidden relative">
+          <div class="flex-shrink-0 relative z-20 px-5 md:px-6 py-4 md:py-5 bg-gradient-to-r from-primary-600 to-sky-500 text-white shadow-md">
+            <div class="flex items-start justify-between gap-4">
+              <div class="min-w-0 pr-2">
+                <p class="text-xs uppercase tracking-[0.18em] text-white/80 font-semibold">Insights</p>
+                <h3 class="text-lg md:text-xl font-bold">Frequently Asked Questions</h3>
+                <p class="text-sm text-white/90 mt-1 truncate">${escapeHtml(lessonTitle)}</p>
+              </div>
+              <button type="button" onclick="document.getElementById('faqModalOverlay').remove()"
+                      class="flex-shrink-0 w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 transition-colors flex items-center justify-center shadow-sm"
+                      aria-label="Close FAQ dialog">
+                <i class="fas fa-times"></i>
+              </button>
+            </div>
+            <div class="mt-4 flex flex-wrap gap-2">
+              <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-white/20">
+                <i class="fas fa-layer-group mr-1.5"></i>${faqs.length} FAQ topics
+              </span>
+              <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-white/20">
+                <i class="fas fa-chart-line mr-1.5"></i>${totalAsks} repeated asks
+              </span>
+            </div>
+          </div>
+          <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 md:px-6 py-5">
+            <div class="space-y-3">${faqRows}</div>
+          </div>
+          <div class="flex-shrink-0 relative z-10 px-5 md:px-6 py-3.5 border-t border-gray-100 bg-gray-50 flex items-center justify-between gap-3">
+            <p class="text-xs text-gray-500 min-w-0">Only recurring student questions are shown.</p>
+            <button type="button" onclick="document.getElementById('faqModalOverlay').remove()"
+                    class="flex-shrink-0 px-3.5 py-2 rounded-lg bg-gray-800 text-white text-xs font-medium hover:bg-black transition-colors">
+              Close
             </button>
           </div>
-          <div class="space-y-3">${faqRows}</div>
-          <button onclick="document.getElementById('faqModalOverlay').remove()" 
-                  class="w-full mt-4 bg-gray-200 text-gray-800 py-2 rounded-lg hover:bg-gray-300">
-            Close
-          </button>
         </div>
       </div>
     `;
 
+          const existingFaqModal = document.getElementById('faqModalOverlay');
+          if (existingFaqModal) existingFaqModal.remove();
+
           const container = document.createElement('div');
           container.innerHTML = faqContent;
-          document.body.appendChild(container.firstElementChild);
-          showToast('FAQ opened', 'info', 1500);
+          const modalEl = container.firstElementChild;
+          document.body.appendChild(modalEl);
+          if (modalEl) {
+            modalEl.querySelectorAll('.prose').forEach(function(el) {
+              applyFaqAnswerFormatting(el);
+            });
+            modalEl.addEventListener('click', function(event) {
+              if (event.target && event.target.id === 'faqModalOverlay') {
+                modalEl.remove();
+              }
+            });
+          }
+          showToast('FAQ opened', 'info', 1200);
         } catch (e) {
+          console.error('showLessonFAQ failed', e);
           showToast('Failed to load FAQs', 'error');
         }
       }
@@ -6066,14 +6602,18 @@ Last Updated: ${new Date().toLocaleDateString()}`;
       // Pagination functions
       let currentPage = 1;
       const lessonsPerPage = 10;
+      let teacherLessonsTotalPages = 1;
+      let teacherLessonsTotalCount = 0;
+      let teacherLessonSearchTerm = '';
 
       function updatePagination() {
-        const lessons = JSON.parse(localStorage.getItem('teacher_lessons') || '[]');
-        const totalPages = Math.ceil(lessons.length / lessonsPerPage);
-
-        document.getElementById('prevBtn').disabled = currentPage === 1;
-        document.getElementById('nextBtn').disabled = currentPage === totalPages;
-        document.getElementById('pageInfo').textContent = `Page ${currentPage} of ${totalPages}`;
+        const totalPages = Math.max(1, teacherLessonsTotalPages);
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const pageInfo = document.getElementById('pageInfo');
+        if (prevBtn) prevBtn.disabled = currentPage === 1;
+        if (nextBtn) nextBtn.disabled = currentPage >= totalPages;
+        if (pageInfo) pageInfo.textContent = `Page ${currentPage} of ${totalPages}`;
       }
 
       function previousPage() {
@@ -6084,10 +6624,7 @@ Last Updated: ${new Date().toLocaleDateString()}`;
       }
 
       function nextPage() {
-        const lessons = JSON.parse(localStorage.getItem('teacher_lessons') || '[]');
-        const totalPages = Math.ceil(lessons.length / lessonsPerPage);
-
-        if (currentPage < totalPages) {
+        if (currentPage < Math.max(1, teacherLessonsTotalPages)) {
           currentPage++;
           showMyLessonsPage();
         }
@@ -6211,6 +6748,34 @@ Last Updated: ${new Date().toLocaleDateString()}`;
         }
       }
 
+      function normalizeLessonSidebarTitle(lessonName) {
+        let base = (lessonName || '').toString().trim();
+        if (!base) base = 'New Conversation';
+        base = base.replace(/^chat\s*:/i, '').trim();
+        return `Chat: ${base || 'New Conversation'}`;
+      }
+
+      async function setBackendConversationTitle(conversationId, lessonName) {
+        if (conversationId == null) return;
+        const title = normalizeLessonSidebarTitle(lessonName);
+        try {
+          const response = await fetch('/update_conversation_title/' + conversationId, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify({ title: title })
+          });
+          if (!response.ok) return;
+          const chat = chatHistory.find(c => String(c.id) === String(conversationId));
+          if (chat) {
+            chat.title = title;
+            renderChatSidebar();
+          }
+        } catch (e) {
+          console.error('Failed to set conversation title', e);
+        }
+      }
+
       function startNewChat() {
         // ════════════════════════════════════════════════════════════════════════════════
         // SPECIFICATION #3: CHAT FINALIZATION
@@ -6280,12 +6845,12 @@ Last Updated: ${new Date().toLocaleDateString()}`;
             <h4 class="font-display font-semibold text-surface-900 mb-2">🎯 New Teaching Session Started</h4>
             <p class="text-surface-700 mb-4">I'm ready to assist you with your teaching needs. What would you like to work on today?</p>
             <div class="grid grid-cols-2 gap-3">
-              <button onclick="showCreateLessonWizard()" class="p-3 bg-success-50 text-success-700 rounded-lg hover:bg-success-100 transition-colors text-left">
+              <button onclick="insertCreateLessonPrompt()" class="p-3 bg-success-50 text-success-700 rounded-lg hover:bg-success-100 transition-colors text-left">
                 <i class="fas fa-file-pdf mb-2"></i>
                 <p class="font-medium">Create Lesson</p>
                 <p class="text-sm opacity-75">From PDF upload</p>
               </button>
-              <button onclick="quickQuestion('Generate assessment questions for')" class="p-3 bg-green-50 text-green-700 rounded-lg hover:bg-green-100 transition-colors text-left">
+              <button onclick="insertAssessmentPrompt()" class="p-3 bg-green-50 text-green-700 rounded-lg hover:bg-green-100 transition-colors text-left">
                 <i class="fas fa-clipboard-check mb-2"></i>
                 <p class="font-medium">Assessments</p>
                 <p class="text-sm opacity-75">Create quizzes and tests</p>
@@ -6306,6 +6871,8 @@ Last Updated: ${new Date().toLocaleDateString()}`;
       function loadChat(chatId) {
         window._loadChatPromise = Promise.resolve();
         window._loadChatResolve = null;
+        // Ensure "My Lessons" is not highlighted while a chat is open.
+        deactivateAllTabs();
         // 1. Clear previous context (no carryover from other chats)
         clearChatContext();
 
@@ -6364,7 +6931,7 @@ Last Updated: ${new Date().toLocaleDateString()}`;
             <div class="chat-message-avatar">
               <img src="{{ url_for('static', filename='teacher/assets/midLogo.png') }}" alt="AI Assistant" onerror="this.onerror=null; this.src=''; this.innerHTML='<i class=\\'fas fa-graduation-cap\\'></i>'; this.classList.add('flex', 'items-center', 'justify-center')">
             </div>
-            <div class="chat-message-content markdown-content">${formattedContent}</div>
+            <div class="chat-message-content markdown-content tex2jax_process">${formattedContent}</div>
           `;
             chatMessages.appendChild(messageDiv);
             var contentEl = messageDiv.querySelector('.chat-message-content');
@@ -6393,12 +6960,12 @@ Last Updated: ${new Date().toLocaleDateString()}`;
             <h4 class="font-display font-semibold text-surface-900 mb-2">🎯 New Teaching Session Started</h4>
             <p class="text-surface-700 mb-4">I'm ready to assist you with your teaching needs. What would you like to work on today?</p>
             <div class="grid grid-cols-2 gap-3">
-              <button onclick="showCreateLessonWizard()" class="p-3 bg-success-50 text-success-700 rounded-lg hover:bg-success-100 transition-colors text-left">
+              <button onclick="insertCreateLessonPrompt()" class="p-3 bg-success-50 text-success-700 rounded-lg hover:bg-success-100 transition-colors text-left">
                 <i class="fas fa-file-pdf mb-2"></i>
                 <p class="font-medium">Create Lesson</p>
                 <p class="text-sm opacity-75">From PDF upload</p>
               </button>
-              <button onclick="quickQuestion('Generate assessment questions for')" class="p-3 bg-green-50 text-green-700 rounded-lg hover:bg-green-100 transition-colors text-left">
+              <button onclick="insertAssessmentPrompt()" class="p-3 bg-green-50 text-green-700 rounded-lg hover:bg-green-100 transition-colors text-left">
                 <i class="fas fa-clipboard-check mb-2"></i>
                 <p class="font-medium">Assessments</p>
                 <p class="text-sm opacity-75">Create quizzes and tests</p>
@@ -6424,8 +6991,37 @@ Last Updated: ${new Date().toLocaleDateString()}`;
           if (prependRAG) {
             renderRAGPreamble(options.uploaded_filename || options.uploadedFilename || 'document');
           }
-          if (messages && messages.length > 0) {
-            messages.forEach(function (msg) {
+          let effectiveMessages = Array.isArray(messages) ? messages.slice() : [];
+
+          // Keep the opening screen clean on RAG threads:
+          // remove bootstrap upload/context/success chatter that duplicates preamble.
+          if (prependRAG && effectiveMessages.length > 0) {
+            effectiveMessages = effectiveMessages.filter(function (msg) {
+              const roleRaw = String(msg.role || '').toLowerCase();
+              const role = roleRaw === 'bot' ? 'assistant' : roleRaw;
+              const content = String(msg.content || msg.message || '').trim();
+              if (!content) return false;
+
+              // User-side bootstrap messages
+              if (role === 'user') {
+                if (/^📚\s*(uploaded|uploading)\s+pdf:/i.test(content)) return false;
+                if (/^📝\s*context:/i.test(content)) return false;
+              }
+
+              // Assistant-side bootstrap messages
+              if (role === 'assistant') {
+                if (/successfully uploaded/i.test(content)) return false;
+                if (/pdf uploaded(\.|!)/i.test(content)) return false;
+                if (/i can now answer questions based on this material/i.test(content)) return false;
+                if (/what would you like to do\?/i.test(content)) return false;
+              }
+
+              return true;
+            });
+          }
+
+          if (effectiveMessages.length > 0) {
+            effectiveMessages.forEach(function (msg) {
               const role = msg.role === 'bot' ? 'assistant' : 'user';
               const content = msg.content || msg.message || '';
               renderMessageDOM(role, content);
@@ -6433,6 +7029,8 @@ Last Updated: ${new Date().toLocaleDateString()}`;
           } else if (!prependRAG) {
             renderMessageDOM('assistant', 'Welcome to your saved conversation. How can I continue assisting you with your teaching?');
           }
+          // Ensure reopened chats land at the latest message.
+          requestAnimationFrame(function () { scrollToBottom('auto'); });
         }
 
         if (isBackendConversationId) {
@@ -6459,11 +7057,13 @@ Last Updated: ${new Date().toLocaleDateString()}`;
               opts.uploadedFilename = data.uploaded_filename || null;
             }
             applyLoadedMessages(messages, opts);
+            refreshSaveLessonAvailability();
             if (window._loadChatResolve) { window._loadChatResolve(); window._loadChatResolve = null; }
           }).catch(function (err) {
             console.error('Error loading chat messages', err);
             applyLoadedMessages([]);
             renderMessageDOM('assistant', 'Unable to load previous messages for this conversation.');
+            refreshSaveLessonAvailability();
             if (window._loadChatResolve) { window._loadChatResolve(); window._loadChatResolve = null; }
           });
         } else {
@@ -6493,6 +7093,7 @@ Last Updated: ${new Date().toLocaleDateString()}`;
           window._loadChatResolve();
           window._loadChatResolve = null;
         }
+        refreshSaveLessonAvailability();
       }
 
       // Returns a promise that resolves when messages have been applied (for backend chats). Client-only chats resolve immediately after applyLoadedMessages.
@@ -6827,19 +7428,34 @@ Last Updated: ${new Date().toLocaleDateString()}`;
         }
       }
 
+      function stopTextToSpeechSession() {
+        if (ttsAudio) {
+          try {
+            ttsAudio.pause();
+            ttsAudio.currentTime = 0;
+          } catch (e) {}
+          ttsAudio = null;
+        }
+        if (ttsObjectUrl) {
+          try {
+            URL.revokeObjectURL(ttsObjectUrl);
+          } catch (e) {}
+          ttsObjectUrl = null;
+        }
+        isTextToSpeechActive = false;
+        const speakerBtn = document.getElementById('speakerBtn');
+        if (speakerBtn) {
+          speakerBtn.classList.remove('active');
+          speakerBtn.innerHTML = '<i class="fas fa-volume-up"></i>';
+        }
+      }
+
       // Toggle text-to-speech: use backend /api/tts (gTTS) and play returned audio
       async function toggleTextToSpeech() {
         const speakerBtn = document.getElementById('speakerBtn');
 
         if (isTextToSpeechActive) {
-          if (ttsAudio) {
-            ttsAudio.pause();
-            ttsAudio.currentTime = 0;
-            ttsAudio = null;
-          }
-          speakerBtn.classList.remove('active');
-          speakerBtn.innerHTML = '<i class="fas fa-volume-up"></i>';
-          isTextToSpeechActive = false;
+          stopTextToSpeechSession();
           return;
         }
 
@@ -6870,17 +7486,33 @@ Last Updated: ${new Date().toLocaleDateString()}`;
             return;
           }
           const blob = await res.blob();
-          const url = URL.createObjectURL(blob);
-          ttsAudio = new Audio(url);
+          if (ttsObjectUrl) {
+            try {
+              URL.revokeObjectURL(ttsObjectUrl);
+            } catch (e) {}
+            ttsObjectUrl = null;
+          }
+          ttsObjectUrl = URL.createObjectURL(blob);
+          ttsAudio = new Audio(ttsObjectUrl);
           ttsAudio.onended = function () {
-            URL.revokeObjectURL(url);
+            if (ttsObjectUrl) {
+              try {
+                URL.revokeObjectURL(ttsObjectUrl);
+              } catch (e) {}
+              ttsObjectUrl = null;
+            }
             ttsAudio = null;
             speakerBtn.classList.remove('active');
             speakerBtn.innerHTML = '<i class="fas fa-volume-up"></i>';
             isTextToSpeechActive = false;
           };
           ttsAudio.onerror = function () {
-            URL.revokeObjectURL(url);
+            if (ttsObjectUrl) {
+              try {
+                URL.revokeObjectURL(ttsObjectUrl);
+              } catch (e) {}
+              ttsObjectUrl = null;
+            }
             ttsAudio = null;
             speakerBtn.classList.remove('active');
             speakerBtn.innerHTML = '<i class="fas fa-volume-up"></i>';
@@ -7200,6 +7832,9 @@ Last Updated: ${new Date().toLocaleDateString()}`;
             window.currentRAGConversationId = conversationId;
             try { localStorage.setItem('teacher_currentRAGConversationId', String(conversationId)); } catch (e) {}
           }
+          // Keep sidebar chat naming consistent for PDF chats.
+          const inferredLessonName = (file.name || 'New Conversation').replace(/\.pdf$/i, '').trim();
+          await setBackendConversationTitle(conversationId, inferredLessonName);
 
           // Close the upload modal
           const modal = document.querySelector('[onclick="processPDFUpload()"]')?.closest('.fixed');
@@ -7378,6 +8013,7 @@ Last Updated: ${new Date().toLocaleDateString()}`;
           var formatted = (typeof TeacherChatFormatter !== 'undefined' && TeacherChatFormatter.formatChatResponse)
             ? TeacherChatFormatter.formatChatResponse(aiResponse) : escapeHtml(aiResponse);
           addAssistantMessage(formatted);
+          await refreshSaveLessonAvailability();
         } catch (e) {
           const isAbort = e && (e.name === 'AbortError' || e.message === 'The user aborted a request.');
           addAssistantMessage(isAbort
@@ -7485,7 +8121,7 @@ Last Updated: ${new Date().toLocaleDateString()}`;
         <div class="chat-message-avatar">
           <img src="${imgUrl}" alt="AI Assistant" onerror="this.onerror=null; this.src=''; this.innerHTML='<i class=\\'fas fa-graduation-cap\\'></i>'; this.classList.add('flex', 'items-center', 'justify-center')">
         </div>
-        <div class="chat-message-content markdown-content">${message}</div>
+        <div class="chat-message-content markdown-content tex2jax_process">${message}</div>
       `;
         chatMessages.appendChild(messageDiv);
         var contentEl = messageDiv.querySelector('.chat-message-content');
@@ -7505,12 +8141,41 @@ Last Updated: ${new Date().toLocaleDateString()}`;
             fetch('/api/tts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify({ text: plain }) })
               .then(function (r) { return r.ok ? r.blob() : null; })
               .then(function (blob) {
-                if (blob) {
-                  var url = URL.createObjectURL(blob);
-                  var a = new Audio(url);
-                  a.onended = function () { URL.revokeObjectURL(url); };
-                  a.play();
+                if (!blob || !isTextToSpeechActive) return;
+                if (ttsAudio) {
+                  try {
+                    ttsAudio.pause();
+                    ttsAudio.currentTime = 0;
+                  } catch (e) {}
+                  ttsAudio = null;
                 }
+                if (ttsObjectUrl) {
+                  try {
+                    URL.revokeObjectURL(ttsObjectUrl);
+                  } catch (e) {}
+                  ttsObjectUrl = null;
+                }
+                ttsObjectUrl = URL.createObjectURL(blob);
+                ttsAudio = new Audio(ttsObjectUrl);
+                ttsAudio.onended = function () {
+                  if (ttsObjectUrl) {
+                    try {
+                      URL.revokeObjectURL(ttsObjectUrl);
+                    } catch (e) {}
+                    ttsObjectUrl = null;
+                  }
+                  ttsAudio = null;
+                };
+                ttsAudio.onerror = function () {
+                  if (ttsObjectUrl) {
+                    try {
+                      URL.revokeObjectURL(ttsObjectUrl);
+                    } catch (e) {}
+                    ttsObjectUrl = null;
+                  }
+                  ttsAudio = null;
+                };
+                ttsAudio.play();
               })
               .catch(function () {});
           }
@@ -7840,6 +8505,43 @@ To continue your learning journey:
       }
 
       // Save lesson to My Lessons (saves to database via API)
+      function getCurrentChatThreadTitleForLesson() {
+        const fallback = 'Lesson ' + new Date().toLocaleDateString();
+        const currentId = String(currentChatId || '').trim();
+        if (!currentId || !Array.isArray(chatHistory)) return fallback;
+        const chat = chatHistory.find(function (c) { return String(c.id) === currentId; });
+        if (!chat) return fallback;
+        const raw = String(chat.title || '').trim();
+        if (!raw) return fallback;
+        // Keep saved lesson titles aligned to the actual thread title.
+        return raw.replace(/^chat\s*:/i, '').trim() || fallback;
+      }
+
+      function buildLessonSaveSignature(baseTitle, lessonContent) {
+        const threadPart = String(window.currentRAGThreadId || currentChatId || 'no-thread').trim();
+        const titlePart = String(baseTitle || '').trim().toLowerCase();
+        const contentPart = String(lessonContent || '').replace(/\s+/g, ' ').trim();
+        return threadPart + '::' + titlePart + '::' + contentPart;
+      }
+
+      function getUniqueLessonTitle(baseTitle) {
+        const cleanedBase = String(baseTitle || '').trim() || ('Lesson ' + new Date().toLocaleDateString());
+        const usedTitles = getUsedLessonTitles();
+        const usedLookup = new Set(usedTitles.map(function (t) { return String(t || '').trim().toLowerCase(); }));
+
+        if (!usedLookup.has(cleanedBase.toLowerCase())) {
+          return cleanedBase;
+        }
+
+        let counter = 1;
+        let candidate = cleanedBase + ' - Lesson Saved';
+        while (usedLookup.has(candidate.toLowerCase())) {
+          counter += 1;
+          candidate = cleanedBase + ' - Lesson Saved ' + counter;
+        }
+        return candidate;
+      }
+
       async function saveLessonToMyLessons(pdfDataOverride, lessonContentOverride) {
         const pdfData = pdfDataOverride || currentPDFData;
         const lessonContent = lessonContentOverride || currentLessonMarkdown;
@@ -7849,8 +8551,15 @@ To continue your learning journey:
           return;
         }
 
-        const title = (pdfData && pdfData.title) ? String(pdfData.title).trim() : '';
-        const finalTitle = title || ('Lesson ' + new Date().toLocaleDateString());
+        const baseTitle = getCurrentChatThreadTitleForLesson();
+        const lessonSignature = buildLessonSaveSignature(baseTitle, lessonContent);
+        const savedSignatures = getSavedLessonSignatures();
+        if (savedSignatures.includes(lessonSignature)) {
+          showToast("This lesson has already been saved. If you'd like to save a new lesson, please create a new lesson and save it.", 'warning', 4500);
+          return;
+        }
+
+        const finalTitle = getUniqueLessonTitle(baseTitle);
         const focusArea = (pdfData && pdfData.subject) ? String(pdfData.subject) : (pdfData && pdfData.focus_area) || 'General';
         const gradeLevel = (pdfData && pdfData.grade) ? String(pdfData.grade) : (pdfData && pdfData.gradeLevel) || 'General';
         const summary = (pdfData && pdfData.summary) ? String(pdfData.summary) : 'Saved from chat.';
@@ -7867,13 +8576,26 @@ To continue your learning journey:
               content: lessonContent,
               focus_area: focusArea,
               grade_level: gradeLevel,
-              summary: summary
+              summary: summary,
+              // Preserve PDF retrieval linkage for student Ask Question flow.
+              // lesson_routes.create_lesson_simple accepts either rag_thread_id or thread_id.
+              rag_thread_id: window.currentRAGThreadId || null,
+              thread_id: window.currentRAGThreadId || null
             })
           });
 
           const data = await response.json().catch(function() { return {}; });
 
           if (response.ok && data && data.success) {
+            savedSignatures.push(lessonSignature);
+            persistSavedLessonSignatures(savedSignatures);
+            const usedTitles = getUsedLessonTitles();
+            usedTitles.push(finalTitle);
+            persistUsedLessonTitles(usedTitles);
+            try {
+              localStorage.setItem(LESSON_SAVE_META_KEY, JSON.stringify({ chatId: String(currentChatId || ''), signature: lessonSignature }));
+            } catch (e) {}
+
             showToast(`✅ Lesson "${finalTitle}" saved to My Lessons!`, 'success', 3000);
 
             // Display full lesson with formatting
@@ -7919,6 +8641,7 @@ To continue your learning journey:
             currentPDFData = null;
             currentLessonMarkdown = null;
             clearPDFDataFromStorage();
+            setSaveLessonButtonsVisible(false);
           } else {
             showToast(data.error || 'Failed to save lesson to database.', 'error', 4000);
           }
@@ -7944,6 +8667,7 @@ To continue your learning journey:
         currentPDFData = null;
         currentLessonMarkdown = null;
         clearPDFDataFromStorage();
+        setSaveLessonButtonsVisible(false);
         addAssistantMessage(`❌ <strong>Lesson Cancelled</strong><br><br>
         The lesson was not saved. You can:<br>
         • Upload another PDF<br>
@@ -8001,19 +8725,50 @@ To continue your learning journey:
         document.getElementById('messageInput').focus();
       }
 
+      function insertCreateLessonPrompt() {
+        quickQuestion(`Create a complete lesson draft using the uploaded document as the source of truth. Include:
+- Lesson title
+- Short summary
+- Learning objectives
+- Prerequisites/background
+- Key concepts
+- Step-by-step lesson sections
+- 2 teaching activities
+- Teacher notes
+Keep it grade-appropriate, structured from basic to advanced, and do not invent missing information.`);
+      }
+
+      function insertAssessmentPrompt() {
+        quickQuestion(`Create assessment material using the uploaded document and current lesson as the source of truth. Include:
+- 8 MCQs with 4 options, correct answer, and short explanation
+- 5 short-answer questions
+- 3 long-answer questions
+- Answer key
+- Difficulty level for each question: Easy / Medium / Hard
+Align everything with the lesson objectives and do not invent missing information.`);
+      }
+
       // Scroll to bottom of chat
-      function scrollToBottom() {
-        // Use scrollIntoView on the input element - more reliable than managing container scroll
-        const messageInput = document.getElementById('messageInput');
-        if (messageInput) {
-          // Scroll the input into view with smooth behavior
-          messageInput.scrollIntoView({ behavior: 'smooth', block: 'end' });
+      function scrollToBottom(behavior) {
+        const mode = behavior || 'smooth';
+        const chatArea = document.getElementById('chatArea');
+        const chatMessages = document.getElementById('chatMessages');
+
+        if (chatArea) {
+          try {
+            chatArea.scrollTo({ top: chatArea.scrollHeight, behavior: mode });
+          } catch (e) {
+            chatArea.scrollTop = chatArea.scrollHeight;
+          }
         }
 
-        // Also try scrolling the chatArea as fallback
-        const chatArea = document.getElementById('chatArea');
-        if (chatArea) {
-          chatArea.scrollTop = chatArea.scrollHeight;
+        if (chatMessages && chatMessages.parentElement) {
+          const container = chatMessages.parentElement;
+          try {
+            container.scrollTo({ top: container.scrollHeight, behavior: mode });
+          } catch (e) {
+            container.scrollTop = container.scrollHeight;
+          }
         }
       }
 
@@ -8231,13 +8986,9 @@ To continue your learning journey:
       }
 
       function deactivateAllTabs() {
-        const chatTabBtn = document.getElementById('chatTabBtn');
-        const lessonsTabBtn = document.getElementById('lessonsTabBtn');
-        const promptTabBtn = document.getElementById('promptTabBtn');
-
-        if (chatTabBtn) chatTabBtn.classList.remove('active-tab');
-        if (lessonsTabBtn) lessonsTabBtn.classList.remove('active-tab');
-        if (promptTabBtn) promptTabBtn.classList.remove('active-tab');
+        document.querySelectorAll('#chatTabBtn, #lessonsTabBtn, #promptTabBtn').forEach(function (el) {
+          el.classList.remove('active-tab');
+        });
       }
 
       // Show Chat Tab
@@ -8384,6 +9135,9 @@ To continue your learning journey:
         modal.style.pointerEvents = 'auto';
         modal.style.zIndex = '99999';
         if (typeof loadRAGPrompt === 'function') loadRAGPrompt();
+        if (typeof updateRagPromptCharCount === 'function') {
+          setTimeout(updateRagPromptCharCount, 0);
+        }
       }
 
       function closeRAGPromptModal() {
@@ -8396,22 +9150,86 @@ To continue your learning journey:
           modal.style.pointerEvents = '';
           modal.style.zIndex = '';
         }
+        const wrap = document.getElementById('ragSystemPromptPreviewWrap');
+        const errEl = document.getElementById('ragSystemPromptPreviewError');
+        const pre = document.getElementById('ragFullSystemPromptReadonly');
+        if (wrap) wrap.classList.add('hidden');
+        if (errEl) {
+          errEl.classList.add('hidden');
+          errEl.textContent = '';
+        }
+        if (pre) pre.textContent = '';
       }
 
-      // Download Chat (from stored messages for current chat)
-      function downloadChat() {
-        const messages = loadMessagesForChat(currentChatId || 'chat1');
-        const lines = messages.map(m => `[${m.timestamp}] ${m.role.toUpperCase()}: ${m.content.replace(/<[^>]*>/g, '')}`);
+      // Download Chat (uses visible chat DOM first, backend fallback for reopened conversations)
+      async function downloadChat() {
+        function buildTranscriptFromDOM() {
+          const nodes = Array.from(document.querySelectorAll('#chatMessages .chat-message'));
+          const lines = [];
+          nodes.forEach(function (node) {
+            const isUser = node.classList.contains('user');
+            const roleLabel = isUser ? 'USER' : 'ASSISTANT';
+            const contentEl = node.querySelector('.chat-message-content');
+            const rawText = (contentEl ? contentEl.innerText : node.innerText) || '';
+            const text = rawText.replace(/\n{3,}/g, '\n\n').trim();
+            if (text) lines.push(`${roleLabel}: ${text}`);
+          });
+          return lines;
+        }
+
+        function normalizeRole(role) {
+          return role === 'bot' ? 'ASSISTANT' : 'USER';
+        }
+
+        let lines = buildTranscriptFromDOM();
+
+        // If the UI is empty (or has only placeholders), fallback to backend conversation data.
+        if (lines.length === 0) {
+          const numericId = (function () {
+            if (typeof currentChatId === 'number' && Number.isInteger(currentChatId)) return currentChatId;
+            if (typeof currentChatId === 'string' && currentChatId.startsWith('chat_')) return null;
+            const n = parseInt(currentChatId, 10);
+            return Number.isNaN(n) ? null : n;
+          })();
+
+          if (numericId !== null) {
+            try {
+              const res = await fetch(`/get_messages/${numericId}`, { method: 'GET', credentials: 'include' });
+              if (res.ok) {
+                const data = await res.json();
+                const messages = (data && data.messages) || [];
+                lines = messages
+                  .map(function (m) {
+                    const content = (m && (m.content || m.message)) ? String(m.content || m.message).trim() : '';
+                    if (!content) return null;
+                    return `${normalizeRole(m.role)}: ${content}`;
+                  })
+                  .filter(Boolean);
+              }
+            } catch (e) {
+              console.error('Failed to fetch messages for chat download', e);
+            }
+          }
+        }
+
+        if (lines.length === 0) {
+          addAssistantMessage('⚠️ <strong>Download Failed</strong><br><br>No chat messages were found to export.');
+          return;
+        }
+
         const text = lines.join('\n\n');
+        const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
 
         const element = document.createElement('a');
-        element.setAttribute('href', 'data:text/plain;charset=utf-8,' + encodeURIComponent(text));
-        element.setAttribute('download', `chat-${currentChatId || 'chat1'}-${new Date().getTime()}.txt`);
+        element.href = url;
+        element.download = `chat-${currentChatId || 'chat1'}-${new Date().getTime()}.txt`;
         element.style.display = 'none';
 
         document.body.appendChild(element);
         element.click();
         document.body.removeChild(element);
+        URL.revokeObjectURL(url);
 
         addAssistantMessage('✅ <strong>Chat Downloaded</strong><br><br>Your conversation has been downloaded as a text file. You can save it for future reference.');
       }
@@ -8442,6 +9260,7 @@ To continue your learning journey:
           } catch (e) {
             console.error('Failed to clear stored chat messages', e);
           }
+          setSaveLessonButtonsVisible(false);
         }
       }
 
@@ -8458,16 +9277,29 @@ To continue your learning journey:
       // Add these functions to your existing JavaScript
 
 
-      // Character count
+      const RAG_USER_PROMPT_MAX = 300;
+
+      function countWords(text) {
+        if (!text || !String(text).trim()) return 0;
+        return String(text).trim().split(/\s+/).filter(Boolean).length;
+      }
+
+      function truncateToWordLimit(text, maxWords) {
+        const words = String(text || '').trim().split(/\s+/).filter(Boolean);
+        if (words.length <= maxWords) return String(text || '').trim();
+        return words.slice(0, maxWords).join(' ');
+      }
+
+      // Word count (custom prompt textarea; max RAG_USER_PROMPT_MAX words)
       function updateCharCount(textarea) {
         const charCount = document.getElementById('charCount');
         if (charCount) {
-          charCount.textContent = textarea.value.length;
+          const n = countWords(textarea.value);
+          charCount.textContent = n;
 
-          // Change color based on length
-          if (textarea.value.length > 1800) {
+          if (n > RAG_USER_PROMPT_MAX) {
             charCount.style.color = '#dc2626';
-          } else if (textarea.value.length > 1500) {
+          } else if (n > Math.floor(RAG_USER_PROMPT_MAX * 0.9)) {
             charCount.style.color = '#f59e0b';
           } else {
             charCount.style.color = '#4b5563';
@@ -8494,36 +9326,138 @@ To continue your learning journey:
       }
 
       // === Legacy-style global RAG prompt API bindings (match chat.html) ===
+      function updateRagPromptCharCount() {
+        const textarea = document.getElementById('ragPromptTextarea');
+        const el = document.getElementById('ragPromptCharCount');
+        if (!textarea || !el) return;
+        const n = countWords(textarea.value);
+        el.textContent = String(n);
+        el.style.color = n > RAG_USER_PROMPT_MAX ? '#dc2626' : '#4b5563';
+      }
+
       async function loadRAGPrompt() {
+        const textarea = document.getElementById('ragPromptTextarea');
         try {
           const response = await fetch('/api/rag/prompt', {
             method: 'GET',
             credentials: 'include'
           });
-          if (response.ok) {
-            const data = await response.json();
-            const textarea = document.getElementById('ragPromptTextarea');
-            if (textarea) {
-              textarea.value = (data.success && data.prompt) ? data.prompt : '';
+          const data = await response.json().catch(() => ({}));
+          if (response.status === 401) {
+            showToast(
+              'Your session expired. Sign in again, then reopen Set Prompt to load your saved text.',
+              'error',
+              6000
+            );
+            return;
+          }
+          if (!response.ok) {
+            const err =
+              data.error ||
+              (response.status === 403
+                ? 'You do not have access to load this prompt.'
+                : `The server returned an error (${response.status}). Try again in a moment.`);
+            showToast(err, 'error', 5000);
+            return;
+          }
+          if (textarea) {
+            textarea.value = data.success && data.prompt != null ? (data.prompt || '') : '';
+            if (countWords(textarea.value) > RAG_USER_PROMPT_MAX) {
+              textarea.value = truncateToWordLimit(textarea.value, RAG_USER_PROMPT_MAX);
+              showToast(
+                `Your saved prompt was longer than ${RAG_USER_PROMPT_MAX} words. It was trimmed to the first ${RAG_USER_PROMPT_MAX} words. Edit and save if needed.`,
+                'warning',
+                7000
+              );
             }
-          } else {
-            console.error('Failed to load prompt');
+            updateRagPromptCharCount();
           }
         } catch (error) {
           console.error('Error loading prompt:', error);
-          showToast('Failed to load prompt', 'error');
+          showToast(
+            'Could not reach the server to load your prompt. Check your network connection and try again.',
+            'error',
+            5000
+          );
+        }
+      }
+
+      async function loadRAGSystemPrompt() {
+        const wrap = document.getElementById('ragSystemPromptPreviewWrap');
+        const errEl = document.getElementById('ragSystemPromptPreviewError');
+        const pre = document.getElementById('ragFullSystemPromptReadonly');
+        const noteEl = document.getElementById('ragSystemPromptPreviewNote');
+        if (errEl) {
+          errEl.classList.add('hidden');
+          errEl.textContent = '';
+        }
+        try {
+          const response = await fetch('/api/rag/prompt/preview', {
+            method: 'GET',
+            credentials: 'include'
+          });
+          const data = await response.json().catch(() => ({}));
+          if (response.status === 401) {
+            const msg =
+              'You must be signed in to view the full system prompt. Refresh the page and sign in, then try again.';
+            if (errEl) {
+              errEl.textContent = msg;
+              errEl.classList.remove('hidden');
+            }
+            showToast(msg, 'error', 6000);
+            return;
+          }
+          if (!response.ok || !data.success) {
+            const msg =
+              data.error ||
+              (response.status >= 500
+                ? 'The server could not build the preview. Wait a moment and try again.'
+                : `Could not load preview (${response.status}).`);
+            if (errEl) {
+              errEl.textContent = msg;
+              errEl.classList.remove('hidden');
+            }
+            showToast(msg, 'error', 5000);
+            return;
+          }
+          if (pre) pre.textContent = data.full_combined_preview || '';
+          if (noteEl && data.note) noteEl.textContent = data.note;
+          if (wrap) wrap.classList.remove('hidden');
+          showToast('Full system prompt is shown below (read-only).', 'success', 3500);
+        } catch (error) {
+          console.error('Error loading system prompt preview:', error);
+          const msg =
+            'Could not load the system prompt preview. Check your network connection and try again.';
+          if (errEl) {
+            errEl.textContent = msg;
+            errEl.classList.remove('hidden');
+          }
+          showToast(msg, 'error', 5000);
         }
       }
 
       async function saveRAGPrompt() {
         const textarea = document.getElementById('ragPromptTextarea');
         if (!textarea) {
-          showToast('Prompt textarea not found', 'error');
+          showToast('Prompt field is missing from the page. Refresh and try again.', 'error');
           return;
         }
         const prompt = textarea.value.trim();
         if (!prompt) {
-          showToast('Please enter a prompt', 'warning');
+          showToast(
+            'Enter your custom instructions in the box, or use Delete prompt to clear your custom text.',
+            'warning',
+            5000
+          );
+          return;
+        }
+        const wc = countWords(prompt);
+        if (wc > RAG_USER_PROMPT_MAX) {
+          showToast(
+            `Your text is ${wc} words. Shorten it to ${RAG_USER_PROMPT_MAX} words or fewer, then click Save.`,
+            'warning',
+            6000
+          );
           return;
         }
         try {
@@ -8533,21 +9467,39 @@ To continue your learning journey:
             credentials: 'include',
             body: JSON.stringify({ prompt: prompt })
           });
-          const data = await response.json();
+          const data = await response.json().catch(() => ({}));
           if (response.ok && data.success) {
-            showToast('Prompt saved successfully! It will apply to all your threads.', 'success');
+            showToast('Your custom prompt was saved. It applies to all your PDF chats.', 'success');
             closeRAGPromptModal();
-          } else {
-            throw new Error(data.error || 'Failed to save prompt');
+            return;
           }
+          let msg = data.error || 'Save failed.';
+          if (data.code === 'PROMPT_TOO_LONG') {
+            msg =
+              data.error ||
+              `Maximum is ${data.max_words || data.max_length || RAG_USER_PROMPT_MAX} words (you have ${data.word_count ?? data.length ?? wc}). Shorten your text and save again.`;
+          } else if (data.code === 'PROMPT_REQUIRED') {
+            msg = data.error || 'Enter a non-empty prompt or use Delete.';
+          } else if (response.status === 401) {
+            msg = 'Your session expired. Sign in again, then save your prompt.';
+          }
+          showToast(msg, 'error', 7000);
         } catch (error) {
           console.error('Error saving prompt:', error);
-          showToast('Failed to save prompt: ' + error.message, 'error');
+          showToast(
+            'Could not reach the server to save. Check your connection and try again.',
+            'error',
+            5000
+          );
         }
       }
 
       async function deleteRAGPrompt() {
-        if (!confirm('Are you sure you want to delete the custom prompt? This will remove it from all your threads. The default prompt will be used.')) {
+        if (
+          !confirm(
+            'Remove your custom prompt from all threads? The app will use only the default PDF instructions until you save a new prompt.'
+          )
+        ) {
           return;
         }
         try {
@@ -8555,17 +9507,35 @@ To continue your learning journey:
             method: 'DELETE',
             credentials: 'include'
           });
-          const data = await response.json();
+          const data = await response.json().catch(() => ({}));
+          if (response.status === 401) {
+            showToast(
+              'Your session expired. Sign in again, then use Delete prompt if you still want to clear your custom text.',
+              'error',
+              6000
+            );
+            return;
+          }
           if (response.ok && data.success) {
             const textarea = document.getElementById('ragPromptTextarea');
             if (textarea) textarea.value = '';
-            showToast('Prompt deleted successfully.', 'success');
-          } else {
-            throw new Error(data.error || 'Failed to delete prompt');
+            updateRagPromptCharCount();
+            showToast('Your custom prompt was removed.', 'success');
+            return;
           }
+          const msg =
+            data.error ||
+            (response.status >= 500
+              ? 'The server could not delete your prompt. Try again in a moment.'
+              : `Delete failed (${response.status}).`);
+          showToast(msg, 'error', 5000);
         } catch (error) {
           console.error('Error deleting prompt:', error);
-          showToast('Failed to delete prompt: ' + error.message, 'error');
+          showToast(
+            'Could not reach the server. Check your connection and try again.',
+            'error',
+            5000
+          );
         }
       }
 
@@ -8829,7 +9799,20 @@ To continue your learning journey:
         const prompt = textarea && textarea.value.trim();
 
         if (!prompt) {
-          alert('Please enter a custom prompt.');
+          showToast(
+            'Enter your custom instructions in the box, or cancel. Empty prompts cannot be saved.',
+            'warning',
+            5000
+          );
+          return;
+        }
+        const wcSave = countWords(prompt);
+        if (wcSave > RAG_USER_PROMPT_MAX) {
+          showToast(
+            `Your text is ${wcSave} words. Shorten it to ${RAG_USER_PROMPT_MAX} words or fewer, then save.`,
+            'warning',
+            6000
+          );
           return;
         }
 
@@ -8842,17 +9825,31 @@ To continue your learning journey:
           });
           const data = await response.json().catch(() => ({}));
           if (!response.ok) {
-            showToast(data.error || 'Failed to save prompt', 'error', 4000);
+            let msg = data.error || 'Save failed.';
+            if (data.code === 'PROMPT_TOO_LONG') {
+              msg =
+                data.error ||
+                `Maximum is ${data.max_words || data.max_length || RAG_USER_PROMPT_MAX} words (you have ${data.word_count ?? data.length ?? wcSave}). Shorten your text and try again.`;
+            } else if (data.code === 'PROMPT_REQUIRED') {
+              msg = data.error || 'Enter a non-empty prompt.';
+            } else if (response.status === 401) {
+              msg = 'Your session expired. Sign in again, then save your prompt.';
+            }
+            showToast(msg, 'error', 7000);
             return;
           }
           localStorage.setItem('teacher_custom_prompt', prompt);
           localStorage.setItem('teacher_prompt_tone', selectedTone);
           if (textarea) updateCharCount(textarea);
-          showToast('✅ Custom prompt saved. It will apply to all your RAG chats.', 'success', 3000);
+          showToast('Custom prompt saved. It applies to all your PDF chats.', 'success', 3000);
           closeSetPromptModal();
         } catch (e) {
           console.error('Save prompt error:', e);
-          showToast('Failed to save prompt. Check your connection.', 'error', 4000);
+          showToast(
+            'Could not reach the server to save. Check your connection and try again.',
+            'error',
+            5000
+          );
         }
       }
 
@@ -8863,21 +9860,41 @@ To continue your learning journey:
         try {
           const response = await fetch('/api/rag/prompt', { method: 'GET', credentials: 'include' });
           const data = await response.json().catch(() => ({}));
+          if (response.status === 401) {
+            showToast(
+              'Your session expired. Sign in again, then use Load current to fetch your saved prompt.',
+              'error',
+              6000
+            );
+            return;
+          }
           const prompt = (response.ok && data.prompt != null) ? (data.prompt || '') : (localStorage.getItem('teacher_custom_prompt') || '');
           const savedTone = localStorage.getItem('teacher_prompt_tone') || 'professional';
           textarea.value = prompt;
+          if (countWords(textarea.value) > RAG_USER_PROMPT_MAX) {
+            textarea.value = truncateToWordLimit(textarea.value, RAG_USER_PROMPT_MAX);
+            showToast(
+              `Your saved prompt was longer than ${RAG_USER_PROMPT_MAX} words; it was trimmed to the first ${RAG_USER_PROMPT_MAX} words. Edit and save.`,
+              'warning',
+              7000
+            );
+          }
           selectTone(savedTone);
           updateCharCount(textarea);
-          localStorage.setItem('teacher_custom_prompt', prompt);
-          if (response.ok && data.prompt != null) showToast('Prompt loaded from server', 'info');
+          localStorage.setItem('teacher_custom_prompt', textarea.value);
+          if (response.ok && data.prompt != null) showToast('Loaded your prompt from the server.', 'info', 3000);
         } catch (e) {
           console.error('Load prompt error:', e);
           const savedPrompt = localStorage.getItem('teacher_custom_prompt') || '';
           const savedTone = localStorage.getItem('teacher_prompt_tone') || 'professional';
-          textarea.value = savedPrompt;
+          textarea.value = truncateToWordLimit(savedPrompt, RAG_USER_PROMPT_MAX);
           selectTone(savedTone);
           updateCharCount(textarea);
-          showToast('Using locally saved prompt', 'info');
+          showToast(
+            'Could not reach the server. Showing any text stored in this browser for this prompt.',
+            'warning',
+            5000
+          );
         }
       }
 
@@ -8886,7 +9903,7 @@ To continue your learning journey:
         // Load saved templates
         loadSavedTemplates();
 
-        // Initialize character count
+        // Initialize word count for custom prompt
         const textarea = document.getElementById('customPrompt');
         if (textarea) {
           updateCharCount(textarea);
@@ -8902,29 +9919,7 @@ To continue your learning journey:
         loadCurrentPrompt();
       });
 
-      window.MathJax = {
-        tex: {
-          inlineMath: [['$', '$'], ['\\(', '\\)']],
-          displayMath: [['$$', '$$'], ['\\[', '\\]']]
-        },
-        options: {
-          skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
-        }
-      };
-
-      // Simple RAG Prompt modal - duplicate def removed; uses showRAGPromptModal above
-
-      function closeRAGPromptModal() {
-        const modal = document.getElementById('ragPromptModal');
-        if (modal) {
-          modal.classList.add('hidden');
-          modal.style.display = '';
-          modal.style.visibility = '';
-          modal.style.opacity = '';
-          modal.style.pointerEvents = '';
-          modal.style.zIndex = '';
-        }
-      }
+      // Simple RAG Prompt modal - closeRAGPromptModal defined above with preview cleanup
     </script>
 
   <!-- Simple RAG Prompt Modal (legacy-style Set Prompt) -->
@@ -8934,48 +9929,65 @@ To continue your learning journey:
       <div class="bg-gradient-to-r from-primary-600 to-primary-700 px-6 py-4 rounded-t-lg">
         <h3 class="text-xl font-semibold text-white">Set Custom System Prompt</h3>
         <p class="text-primary-100 text-sm mt-1">
-          Customize how the AI assistant behaves. This prompt will apply to all your threads.
+          Up to 300 words, combined with the server PDF instructions for all your threads.
         </p>
       </div>
       <div class="p-6 flex-1 overflow-y-auto">
         <div class="mb-4">
-          <label class="block text-gray-700 text-sm font-semibold mb-2">
-            Custom Prompt
-          </label>
+          <div class="flex justify-between items-center mb-2">
+            <label class="block text-gray-700 text-sm font-semibold">
+              Your custom instructions (editable)
+            </label>
+            <span class="text-xs text-gray-600">Words: <span id="ragPromptCharCount">0</span>/300</span>
+          </div>
           <textarea id="ragPromptTextarea"
-            class="w-full h-64 px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 resize-none text-sm"
-            placeholder="Enter your custom system prompt here. This will be combined with the default RAG instructions..."></textarea>
+            class="w-full h-48 px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 resize-none text-sm"
+            placeholder="Instructions (max 300 words). Placed before the PDF system instructions."
+            oninput="updateRagPromptCharCount()"></textarea>
           <p class="text-xs text-gray-500 mt-2">
             <i class="fas fa-info-circle mr-1"></i>
-            Your custom prompt will be combined with the default RAG instructions for PDF queries. This prompt will
-            apply to all your threads.
+            This text is prepended to the app’s PDF chat instructions. Use &quot;Load system prompt&quot; below to see the
+            full read-only text sent to the model.
           </p>
         </div>
+
+        <div id="ragSystemPromptPreviewError"
+          class="hidden mb-3 text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2"></div>
+
+        <div id="ragSystemPromptPreviewWrap" class="mb-4 hidden">
+          <label class="block text-gray-700 text-sm font-semibold mb-2">
+            Full system prompt (read-only)
+          </label>
+          <p id="ragSystemPromptPreviewNote" class="text-xs text-gray-500 mb-2"></p>
+          <pre id="ragFullSystemPromptReadonly"
+            class="w-full max-h-56 overflow-y-auto p-3 bg-gray-50 border border-gray-200 rounded-lg text-xs text-gray-800 whitespace-pre-wrap font-sans"></pre>
+        </div>
+
         <div class="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
           <p class="text-xs text-blue-800 font-semibold mb-1">Note:</p>
           <p class="text-xs text-blue-700">
-            The default RAG instructions (for PDF queries) will always be included along with your custom prompt. This
-            prompt applies to all your threads, not just the current one.
+            The default PDF instructions are always included after your text (and a separator). Use
+            &quot;Load system prompt&quot; to preview the exact combined message.
           </p>
         </div>
       </div>
-      <div class="px-6 py-4 border-t border-gray-200 flex gap-3">
-        <button onclick="loadRAGPrompt()"
+      <div class="px-6 py-4 border-t border-gray-200 flex flex-wrap gap-2">
+        <button type="button" onclick="loadRAGSystemPrompt()"
           class="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50">
-          Load Current
+          Load system prompt
         </button>
-        <button onclick="deleteRAGPrompt()"
+        <button type="button" onclick="deleteRAGPrompt()"
           class="px-4 py-2 border border-red-300 text-red-700 rounded-lg hover:bg-red-50">
-          Delete Prompt
+          Delete prompt
         </button>
-        <div class="flex-1"></div>
-        <button onclick="closeRAGPromptModal()"
+        <div class="flex-1 min-w-[1rem]"></div>
+        <button type="button" onclick="closeRAGPromptModal()"
           class="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50">
           Cancel
         </button>
-        <button onclick="saveRAGPrompt()"
+        <button type="button" onclick="saveRAGPrompt()"
           class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700">
-          Save Prompt
+          Save prompt
         </button>
       </div>
     </div>
